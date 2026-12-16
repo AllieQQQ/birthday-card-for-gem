@@ -1,0 +1,16 @@
+# Local files and generated previews
+.DS_Store
+Thumbs.db
+.env*
+*.log
+node_modules/
+.vscode/
+.idea/
+*.zip
+*.doc*
+*.pdf
+*.xlsx
+*.patch
+/work/
+/qa/
+/previews/
