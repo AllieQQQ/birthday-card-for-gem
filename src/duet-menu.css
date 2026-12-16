@@ -1,0 +1,125 @@
+/* One stationary, scalloped paper button. The brief entry delay lets the
+   camera settle. Visibility and inert keep the hidden corner click-through. */
+#storybook .duet-menu{
+  --edge:calc(env(safe-area-inset-right,0px) + clamp(25px,4vmin,45px));
+  --petal:64px;
+  --cell:clamp(52px,6.3vw,62px);
+  position:absolute;z-index:2;pointer-events:none;
+  right:var(--edge);bottom:calc(var(--base) + 10px);
+  width:var(--petal);height:var(--petal);
+  visibility:hidden;opacity:0;
+  transition:opacity .24s ease,visibility 0s linear .24s;
+}
+#storybook .duet-menu.is-present{
+  visibility:visible;opacity:1;
+  transition:opacity .78s cubic-bezier(.36,.06,.27,1) .10s,visibility 0s linear .10s;
+}
+#storybook .duet-menu.is-open{transition:opacity .20s ease,visibility 0s}
+#storybook .duet-menu button{
+  display:grid;place-items:center;position:relative;
+  padding:0;appearance:none;border:0;box-shadow:none;background:none;
+  touch-action:manipulation;pointer-events:auto;
+}
+#storybook .duet-menu svg{display:block;pointer-events:none;position:relative}
+#storybook .duet-menu button:focus-visible{outline-offset:1px;outline:2px dashed #b63839}
+#storybook .duet-menu .duet-invite{
+  width:100%;height:100%;
+  filter:drop-shadow(0 .5px .25px #aa4f4e52) drop-shadow(0 1.5px 1.45px #72214248);
+}
+#storybook .duet-invite:before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle closest-side,#fff6e7 3%,#fff1df 63%,transparent 82%) center / cover,
+    var(--paper-icons) 75.681818% 34.285714% / 276% 128% no-repeat;
+  clip-path:var(--duet-edge);
+}
+#storybook .duet-invite svg{width:45px;height:40px;filter:drop-shadow(0 1px 0 #ad573942)}
+#storybook .duet-invite g:is(.duet-heart,.duet-finish){transition:opacity .23s ease-in-out}
+#storybook .duet-invite[data-duet=menu] .duet-finish,
+#storybook .duet-invite:not([data-duet=menu]) .duet-heart{opacity:0}
+#storybook .story-options:focus-within ~ .duet-menu{right:calc(var(--left) + 64px)}
+
+/* Open a single stitched swatch beside the button. Selecting any drawing
+   simply folds it away. No extra release button or caption is mounted. */
+#storybook .duet-card{
+  position:absolute;right:calc(100% + 12px);bottom:50%;translate:0 50%;
+  padding:8px 11px;border-radius:28px;
+  background:repeating-linear-gradient(4deg,#bc6b2f06 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(96deg,#aa502206 0 1px,transparent 1px 3px),
+    linear-gradient(115deg,#fff8e8,#fff3d9 44%,#fff8e9 74%,#ffedcc);
+  border:1px solid #fff8e7;
+  box-shadow:0 2px 0 #d59e70,0 3px 0 #9d5538,0 6px 14px #692a1c40;
+  opacity:0;visibility:hidden;
+  transition:opacity .18s ease-out,visibility 0s linear .18s;
+}
+#storybook .duet-menu.is-open .duet-card{
+  visibility:visible;opacity:1;pointer-events:auto;
+  transition:opacity .23s ease-out,visibility 0s;
+}
+#storybook .duet-card:before{
+  content:'';position:absolute;inset:4px;border-radius:inherit;
+  border:1.5px dashed #ce6651be;pointer-events:none;
+}
+#storybook .duet-list{display:flex;justify-content:center;width:max-content}
+#storybook .duet-menu .duet-option{
+  width:var(--cell);height:clamp(46px,var(--cell),52px);border-radius:16px;
+}
+#storybook .duet-option svg{
+  width:min(45px,calc(var(--cell) - 7px));height:auto;
+  filter:drop-shadow(0 1px .3px #be6c474d);
+}
+#storybook .duet-option:not(:first-child):before{
+  content:'';position:absolute;left:0;top:20%;height:60%;
+  border-left:1px dotted #c6815f80;pointer-events:none;
+}
+#storybook .duet-menu[inert] button,#storybook .duet-card[inert] button{pointer-events:none}
+@media(hover:hover){
+  #storybook .duet-menu .duet-option:hover{background:#efab7529}
+  #storybook .duet-menu button:hover svg{transform:scale(1.055)}
+}
+#storybook .duet-menu button:active{transform:none}
+#storybook .duet-menu button:active svg{transform:scale(.94)}
+@media(prefers-reduced-motion:no-preference){
+  #storybook .duet-menu button svg{transition:transform .16s ease}
+  #storybook .duet-menu .duet-option{transition:background-color .16s ease}
+}
+@media(max-width:740px){
+  #storybook .duet-menu{--cell:clamp(46px,calc((100vw - 274px)/6),54px)}
+}
+@media(max-width:590px), (max-width:740px) and (min-height:481px){
+  #storybook .duet-menu{--cell:clamp(46px,14vw,54px)}
+  #storybook .duet-card{
+    right:0;bottom:calc(100% + 16px);translate:none;border-radius:24px;
+    padding:9px;
+  }
+  #storybook .duet-list{width:calc(3 * var(--cell));flex-wrap:wrap}
+  #storybook .duet-menu .duet-option:nth-child(4):before{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #storybook .duet-menu,#storybook .duet-menu.is-present,
+  #storybook .duet-menu .duet-card,#storybook .duet-invite g:is(.duet-heart,.duet-finish){
+    transition:opacity .12s linear;
+  }
+}
+
+#storybook .duet-option[hidden]+.duet-option:before{display:none}
+#storybook .bed-wait{
+  display:grid;place-items:center;position:absolute;right:calc(100% + 11px);bottom:10px;
+  width:69px;height:44px;border-radius:20px;background:#fff2d9;
+  box-shadow:0 2px 0 #b96545,0 3px 8px #6c231634;pointer-events:none;
+}
+#storybook .bed-wait svg{width:44px}
+@media(prefers-reduced-motion:no-preference){
+  #storybook .bed-wait svg>circle{animation:bedWait 1.15s ease-in-out infinite alternate}
+  #storybook .bed-wait svg>circle:nth-last-child(2){animation-delay:.18s}
+  #storybook .bed-wait svg>circle:last-child{animation-delay:.36s}
+  @keyframes bedWait{0%,30%{opacity:.35}80%,100%{opacity:1;transform:translateY(-3px)}}
+}
+@media(max-width:590px),(max-width:740px) and (min-height:481px){
+  #storybook .duet-card[data-size="4"] .duet-list{width:calc(2 * var(--cell))}
+  #storybook .duet-card:is([data-size="1"],[data-size="2"]) .duet-list{width:max-content}
+  #storybook .duet-card[data-size="4"] .duet-option[data-duet=together]:before{display:none}
+  #storybook .duet-card[data-size="4"] .duet-option[data-duet=stars]:before{display:block}
+}
+@media(max-width:590px) and (min-height:620px){
+  #storybook .duet-card:is([data-size="1"],[data-size="2"]){bottom:50%;translate:0 50%;right:calc(100% + 10px)}
+}

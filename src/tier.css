@@ -1,0 +1,8 @@
+@media(max-width:760px),(pointer:coarse){
+  #storybook[data-on-tier] .story-options .story-down {
+    right:88px;bottom:18px;width:46px;height:46px;clip-path:none;pointer-events:auto;
+    appearance:none;border-radius:50%;background:none;box-shadow:none;color:#b63451;
+    filter:drop-shadow(0 .5px .25px #aa4f4e52) drop-shadow(0 1.5px 1.45px #72214238);
+  }
+  #storybook[data-on-tier] .story-down svg{position:relative}
+}
