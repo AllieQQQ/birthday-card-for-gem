@@ -7,7 +7,9 @@
     const play=d.phase==='play',kind=d.kind,k=d.k||0;
     const magic=kind==='magic',lean=kind==='lean',hold=kind==='hold';
     const u=play?d.time:0,center=d.frame;
-    const fade=play?(d.release?k/max(.01,d.release.k):1):smooth(0,.46,d.time);
+    // The sofa skips the standing turn. Ease into its orbit as they settle.
+    const enter=play&&!lean?1:smooth(0,.46,d.time);
+    const fade=enter*(d.release?k/max(.01,d.release.k):1);
     const a=yaw-azimuth;
     const f=sin(a),r=cos(a);
     function place(token,side,y,z,w){
@@ -20,14 +22,16 @@
       token.quaternion.slerp(facing,w);
     }
     const height=up?0:pairFloor(center.x,center.z);
-    const width=hold?.726:lean?.68:kind==='hug'?.62:duetBlocking(kind,k).gap*.5+.377;
-    const span=min(width,max(.47,boom*cam.aspect*Math.tan(cam.fov*PI/360)-.19));
+    const half=duetBlocking(kind,k).gap*.5;
+    const width=hold?.726:lean?.68:kind==='hug'?.62:half+.377;
+    const limit=max(.47,boom*cam.aspect*Math.tan(cam.fov*PI/360)-.19);
+    const span=min(width,limit),heartSpan=min(limit,max(width,half+.41));
     const pulse=sin(t*2.9)*.053;
     const meet=magic?smooth(.18,1.64,u)*(1-smooth(4.25,5.63,u)):0;
     const turn=PI*2*smooth(1.7,4.17,u);
     const y=1.78+.077*cos(2*turn);
     const x=.223*cos(turn),z=.209*sin(turn);
-    place(heart,mix(lean?span:-span,-x,meet),
+    place(heart,mix(lean?span:-heartSpan,-x,meet),
       height+mix((lean?1.346:1.014)+pulse,y+z,meet),.06+meet*(.06-z*.49),fade);
     if(!lean)place(star,mix(span,x,meet),height+mix(.87-pulse,y-z,meet),.06+meet*(.06+z*.49),fade);
     if(!magic||meet<.01)return;

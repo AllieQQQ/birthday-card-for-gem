@@ -13014,6 +13014,34 @@ function insideCard(T,stage,exit,reduced){
     boy.animate(t,dt,speed,speed>.01?'walk':t-wave<1.4?'wave':'idle',(t-wave)/1.4);
     interiorCamera(dt);houseAction();task?.();
   }
+  // Probe the unimpeded orbit, without its little vertical bob. If we
+  // measured the displaced heart, it would keep clearing its own obstacle.
+  function clearHeart(p){
+    const seat=rest||pair?.form;
+    const seated=seat?(seat.height-.25)*(rest?.sit||pair?.sit||0):0;
+    const q=nav.local(p),floor=3.29*up,level=H.y-baseY+1.02+seated;
+    const y=level-floor;
+    let lift=0,tuck=0;
+    function avoid(gap,top){
+      if(gap>=.72||top<level-.28)return;
+      // Rise first. Draw closer to the hat only for taller obstacles.
+      const rise=top+.28-level;
+      lift=max(lift,min(.75,rise)*smooth(.72,.23,gap));
+      tuck=max(tuck,smooth(.53,.03,gap)*smooth(.41,.97,rise));
+    }
+    avoid((up?2.365:4.285)-hypot(q.x,q.z),floor+3);
+    for(const b of nav.floors[up]){
+      if(b.step!==undefined&&(b.step*.173-.19>y||b.step*.173+1.02<y))continue;
+      avoid(b.dist(q.x,q.z),floor+b.h);
+    }
+    for(const b of house.sweeps[up])avoid(b.dist(q.x,q.z),floor+b.top);
+    if(residents)for(const c of residents.actors){
+      if(c.y>level+.3)continue;
+      avoid(range(q,c)-(c.human?.26:.36),c.y+(c.human?1.17:.54));
+    }
+    p.x=mix(p.x,H.x,.9*tuck);p.z=mix(p.z,H.z,.9*tuck);
+    p.y+=seated+lift;
+  }
   function houseHeart(p){
     if(sequence){
       const narrow=1-smooth(.62,1.44,abs(H.z-doorZ));
@@ -13021,18 +13049,29 @@ function insideCard(T,stage,exit,reduced){
       p.y=mix(p.y,H.y+.71,narrow);
     }else if(steps){
       p.copy(H);p.y+=1.61;p.x+=.106*cos(hero.rotation.y);p.z-=.106*sin(hero.rotation.y);
-    }else{
-      if(rest)p.y+=(rest.height-.25)*rest.sit;
-      const q=nav.local(p);
-      if(nav.blocked(q.x,q.z,up,.168,q.y-up*3.29)){
-        p.lerp(H,.54);p.y=H.y+1.62+.044*sin(t*3);
-        const b=nav.local(p);
-        if(nav.blocked(b.x,b.z,up,.125,b.y-up*3.29)){
-          p.x=mix(H.x,p.x,.16);p.z=mix(H.z,p.z,.16);p.y+=.13;
-        }
-      }
-    }
+    }else clearHeart(p);
     littleShadow.visible=false;
+  }
+  // Follow the final pose, including interrupted gestures. Limit travel
+  // relative to the boy so walking and climbing keep their normal pace.
+  const heartGuide=S.V(),heartOffset=S.V();
+  function glideHeart(dt){
+    const p=heart.position;
+    if(!indoors&&!sequence){
+      // Keep the outdoor motion intact and seed the next doorway crossing.
+      heartGuide.subVectors(p,H);heartOffset.copy(heartGuide);
+      return;
+    }
+    heartGuide.add(p.sub(H).sub(heartGuide).clampLength(0,2.8*dt));
+    p.copy(heartGuide);
+    // A quick turn or a switch of shoulders arcs over the party hat.
+    // Leave the scripted doorway, stair and bedtime poses alone.
+    if(!sequence&&!steps&&!bedtime?.boy.sit){
+      const across=smooth(.43,.20,hypot(p.x,p.z));
+      p.y+=max(0,1.72-p.y)*across;
+    }
+    heartOffset.add(p.sub(heartOffset).multiplyScalar(1-Math.exp(-dt*18)).clampLength(0,3.4*dt));
+    p.copy(H).add(heartOffset);
   }
   // Standing waypoints are in the floor's plan. The final seat position is
   // measured from the actual cushion, after a chair has been pulled out.
@@ -13808,7 +13847,9 @@ function insideCard(T,stage,exit,reduced){
     const play=d.phase==='play',kind=d.kind,k=d.k||0;
     const magic=kind==='magic',lean=kind==='lean',hold=kind==='hold';
     const u=play?d.time:0,center=d.frame;
-    const fade=play?(d.release?k/max(.01,d.release.k):1):smooth(0,.46,d.time);
+    // The sofa skips the standing turn. Ease into its orbit as they settle.
+    const enter=play&&!lean?1:smooth(0,.46,d.time);
+    const fade=enter*(d.release?k/max(.01,d.release.k):1);
     const a=yaw-azimuth;
     const f=sin(a),r=cos(a);
     function place(token,side,y,z,w){
@@ -13821,14 +13862,16 @@ function insideCard(T,stage,exit,reduced){
       token.quaternion.slerp(facing,w);
     }
     const height=up?0:pairFloor(center.x,center.z);
-    const width=hold?.726:lean?.68:kind==='hug'?.62:duetBlocking(kind,k).gap*.5+.377;
-    const span=min(width,max(.47,boom*cam.aspect*Math.tan(cam.fov*PI/360)-.19));
+    const half=duetBlocking(kind,k).gap*.5;
+    const width=hold?.726:lean?.68:kind==='hug'?.62:half+.377;
+    const limit=max(.47,boom*cam.aspect*Math.tan(cam.fov*PI/360)-.19);
+    const span=min(width,limit),heartSpan=min(limit,max(width,half+.41));
     const pulse=sin(t*2.9)*.053;
     const meet=magic?smooth(.18,1.64,u)*(1-smooth(4.25,5.63,u)):0;
     const turn=PI*2*smooth(1.7,4.17,u);
     const y=1.78+.077*cos(2*turn);
     const x=.223*cos(turn),z=.209*sin(turn);
-    place(heart,mix(lean?span:-span,-x,meet),
+    place(heart,mix(lean?span:-heartSpan,-x,meet),
       height+mix((lean?1.346:1.014)+pulse,y+z,meet),.06+meet*(.06-z*.49),fade);
     if(!lean)place(star,mix(span,x,meet),height+mix(.87-pulse,y-z,meet),.06+meet*(.06+z*.49),fade);
     if(!magic||meet<.01)return;
@@ -15060,6 +15103,7 @@ function insideCard(T,stage,exit,reduced){
     accompany(dt,scene);
     if(residents)finishMoment(dt);
     if(bedtime)bedDetails(bedtime);
+    if(part==='play')glideHeart(dt);
     const dayMix=scene===day?(part==='opening'?smooth(2.92,4.24,age):1):0;
     roomDetail=scene===day?(sequence||indoors?1:doorFocus()):0;
     print.render(scene,cam,through?day:null,entrance()-exitZ,dayMix,roomDetail);

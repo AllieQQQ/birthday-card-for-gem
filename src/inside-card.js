@@ -909,6 +909,7 @@ function insideCard(T,stage,exit,reduced){
     accompany(dt,scene);
     if(residents)finishMoment(dt);
     if(bedtime)bedDetails(bedtime);
+    if(part==='play')glideHeart(dt);
     const dayMix=scene===day?(part==='opening'?smooth(2.92,4.24,age):1):0;
     roomDetail=scene===day?(sequence||indoors?1:doorFocus()):0;
     print.render(scene,cam,through?day:null,entrance()-exitZ,dayMix,roomDetail);

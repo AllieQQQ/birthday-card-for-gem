@@ -349,6 +349,34 @@
     boy.animate(t,dt,speed,speed>.01?'walk':t-wave<1.4?'wave':'idle',(t-wave)/1.4);
     interiorCamera(dt);houseAction();task?.();
   }
+  // Probe the unimpeded orbit, without its little vertical bob. If we
+  // measured the displaced heart, it would keep clearing its own obstacle.
+  function clearHeart(p){
+    const seat=rest||pair?.form;
+    const seated=seat?(seat.height-.25)*(rest?.sit||pair?.sit||0):0;
+    const q=nav.local(p),floor=3.29*up,level=H.y-baseY+1.02+seated;
+    const y=level-floor;
+    let lift=0,tuck=0;
+    function avoid(gap,top){
+      if(gap>=.72||top<level-.28)return;
+      // Rise first. Draw closer to the hat only for taller obstacles.
+      const rise=top+.28-level;
+      lift=max(lift,min(.75,rise)*smooth(.72,.23,gap));
+      tuck=max(tuck,smooth(.53,.03,gap)*smooth(.41,.97,rise));
+    }
+    avoid((up?2.365:4.285)-hypot(q.x,q.z),floor+3);
+    for(const b of nav.floors[up]){
+      if(b.step!==undefined&&(b.step*.173-.19>y||b.step*.173+1.02<y))continue;
+      avoid(b.dist(q.x,q.z),floor+b.h);
+    }
+    for(const b of house.sweeps[up])avoid(b.dist(q.x,q.z),floor+b.top);
+    if(residents)for(const c of residents.actors){
+      if(c.y>level+.3)continue;
+      avoid(range(q,c)-(c.human?.26:.36),c.y+(c.human?1.17:.54));
+    }
+    p.x=mix(p.x,H.x,.9*tuck);p.z=mix(p.z,H.z,.9*tuck);
+    p.y+=seated+lift;
+  }
   function houseHeart(p){
     if(sequence){
       const narrow=1-smooth(.62,1.44,abs(H.z-doorZ));
@@ -356,16 +384,27 @@
       p.y=mix(p.y,H.y+.71,narrow);
     }else if(steps){
       p.copy(H);p.y+=1.61;p.x+=.106*cos(hero.rotation.y);p.z-=.106*sin(hero.rotation.y);
-    }else{
-      if(rest)p.y+=(rest.height-.25)*rest.sit;
-      const q=nav.local(p);
-      if(nav.blocked(q.x,q.z,up,.168,q.y-up*3.29)){
-        p.lerp(H,.54);p.y=H.y+1.62+.044*sin(t*3);
-        const b=nav.local(p);
-        if(nav.blocked(b.x,b.z,up,.125,b.y-up*3.29)){
-          p.x=mix(H.x,p.x,.16);p.z=mix(H.z,p.z,.16);p.y+=.13;
-        }
-      }
-    }
+    }else clearHeart(p);
     littleShadow.visible=false;
+  }
+  // Follow the final pose, including interrupted gestures. Limit travel
+  // relative to the boy so walking and climbing keep their normal pace.
+  const heartGuide=S.V(),heartOffset=S.V();
+  function glideHeart(dt){
+    const p=heart.position;
+    if(!indoors&&!sequence){
+      // Keep the outdoor motion intact and seed the next doorway crossing.
+      heartGuide.subVectors(p,H);heartOffset.copy(heartGuide);
+      return;
+    }
+    heartGuide.add(p.sub(H).sub(heartGuide).clampLength(0,2.8*dt));
+    p.copy(heartGuide);
+    // A quick turn or a switch of shoulders arcs over the party hat.
+    // Leave the scripted doorway, stair and bedtime poses alone.
+    if(!sequence&&!steps&&!bedtime?.boy.sit){
+      const across=smooth(.43,.20,hypot(p.x,p.z));
+      p.y+=max(0,1.72-p.y)*across;
+    }
+    heartOffset.add(p.sub(heartOffset).multiplyScalar(1-Math.exp(-dt*18)).clampLength(0,3.4*dt));
+    p.copy(H).add(heartOffset);
   }
