@@ -765,6 +765,13 @@ function clearPrintedSign(c,inside){
  c.restore();
 }
 
+// Share Jem's hand-piped lettering between the paper card and the 3D cake.
+const jemLettering=new Path2D(
+ 'M9 9 C14 2 25 7 34 3 M24 5 C21 15 21 26 16 35 C10 46 0 42 4 31 '+
+ 'M16 35 Q25 28 33 27 C40 26 46 17 41 17 C34 17 26 34 36 34 Q43 34 50 19 '+
+ 'M51 18 L46 34 C50 26 57 16 60 18 Q63 19 56 34 C62 23 68 16 71 18 '+
+ 'C74 20 65 31 69 34 Q72 36 81 26');
+
 // The high resolution print shares the upper tier's transform and stays
 // behind the cover. Nothing is inserted or switched on during the unfold.
 function chocolatePlaque(sheet){
@@ -772,7 +779,7 @@ function chocolatePlaque(sheet){
  const layer=sheet('chocolate-plaque',511,536,162,99,()=>{},4);
  const c=layer.canvas.getContext('2d');
  const button=document.createElement('button');
- button.id='gem-plaque';button.type='button';button.hidden=true;
+ button.id='jem-plaque';button.type='button';button.hidden=true;
  document.body.appendChild(button);
  let bites=0;
  const face=new Path2D('M535 548 Q592 543 649 548 Q660 549 660 560 L660 610 Q660 620 649 620 H535 Q524 620 524 610 V560 Q524 549 535 548Z');
@@ -784,16 +791,8 @@ function chocolatePlaque(sheet){
  }
  // Rounded five-point sugar stars, like the original cut-paper star.
  const star=new Path2D('M-2 -8.6 Q0 -12 2 -8.6 L4 -5.4 8 -4.6 Q11.5 -4 9 -1 L6 2 6.5 6.4 Q6.8 10 3.6 8.4 L0 6.6 -3.6 8.4 Q-6.8 10 -6.5 6.4 L-6 2 -9 -1 Q-11.5 -4 -8 -4.6 L-4 -5.4Z');
- // Custom connected icing lettering keeps Gem identical in the offline file.
- const script=new Path2D(
-   'M25 13 C34 2 26 -2 16 4 C5 10 -3 29 5 33 C11 36 21 27 26 20 '+
-   'M18 22 Q24 20 31 20 M26 21 C23 35 17 46 10 46 C2 45 12 37 22 34 Q28 32 33 27 '+
-   'C40 26 46 17 41 17 C34 17 26 34 36 34 Q43 34 50 19 '+
-   'M51 18 L46 34 C50 26 57 16 60 18 Q63 19 56 34 C62 23 68 16 71 18 '+
-   'C74 20 65 31 69 34 Q72 36 81 26');
  const pressure=new Path2D(
-   'M19 3 C8 9 -1 35 11 33 C-7 39 0 10 19 3Z '+
-   'M24.6 21 L27.5 20 Q22 42 12 46 Q19 42 24.6 21Z '+
+   'M23 5 Q22 25 14 38 Q21 32 25.5 5Z '+
    'M41 17 C36 19 29 34 38 33.5 C25 37 33 17 41 17Z '+
    'M49.8 18 L52.6 17.7 47 34 44.7 34Z '+
    'M59 18 C63 18 59 24 55 34 L57 34 Q66 16 59 18Z '+
@@ -804,12 +803,12 @@ function chocolatePlaque(sheet){
    }
    c.save();c.translate(554,560);c.scale(.94,1);
    c.lineJoin='round';c.lineCap='round';c.lineWidth=2.9;
-   c.stroke(script);c.fill(pressure);c.restore();
+   c.stroke(jemLettering);c.fill(pressure);c.restore();
  }
  function draw(){
    c.clearRect(511,536,162,99);
    button.dataset.bites=String(bites);
-   button.setAttribute('aria-label',bites?'吃完 Gem 巧克力名牌':'咬一口 Gem 巧克力名牌');
+   button.setAttribute('aria-label',bites?'吃完 Jem 巧克力名牌':'咬一口 Jem 巧克力名牌');
    if(bites===2)return;
    c.save();
    if(bites){

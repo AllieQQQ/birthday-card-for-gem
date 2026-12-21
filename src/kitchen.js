@@ -71,6 +71,30 @@ function sewnBerry(p,x,y,z,size){
     ball(g,0xffd987,u,v+.01,z+.006,.067,.122,.039).rotation.z=-u*.9;
   }
 }
+// The two tiers and the biscuit dish share a porcelain pattern. The origin
+// is the flat surface the food rests on, above the foot by .07 of the radius.
+function dessertPlate(p,y,r){
+  const plate=G(p,0,y,0);
+  plate.scale.setScalar(r);
+  function turn(name,color,profile){
+    const shape=geom(name,()=>{
+      const g=new T.LatheGeometry(profile.map(v=>new T.Vector2(...v)),80);
+      const v=g.attributes.position;
+      for(let i=0;i<v.count;i++){
+        const x=v.getX(i),z=v.getZ(i),edge=Math.max(0,Math.hypot(x,z)-.86);
+        const scallop=1+.115*edge*Math.cos(16*Math.atan2(x,z));
+        v.setXYZ(i,x*scallop,v.getY(i),z*scallop);
+      }
+      g.computeVertexNormals();
+      return g;
+    });
+    M(plate,color,0,0,0,shape);
+  }
+  turn('dessert-ivory',0xfff2d8,[[0,-.07],[.63,-.07],[.81,-.042],[.94,.014],
+    [.99,.048],[.976,.092],[.923,.061],[.86,.018],[.81,0],[0,0]]);
+  turn('dessert-gilt',B,[[.99,.048],[1,.064],[.999,.087],[.984,.1],[.963,.095],[.94,.07]]);
+  ring(plate,R,0,.026,0,.864,.013).rotation.x=pi/2;
+}
 function buildKitchen(){
   const pi=Math.PI, rad=pi/180, oak=0xbe7439, honey=0xd9914d, trim=0xf2b763;
   const milk=0xfff2cf, tea=0x873e17, copper=0xc7682c, iron=0x563932, sage=0x778234;
@@ -85,16 +109,79 @@ function buildKitchen(){
     }
     ball(g,L,0,-.4,.152,.09,.14,.045);
   }
-  function cup(p,x,y,z,a=0){
+  function cup(p,x,y,z,a,filled=false){
     const g=G(p,x,y,z,a);
     objectShade(p,x,y,z,.162,.147);
     cyl(g,milk,0,.012,0,.124,.023,.09);
     hoop(g,R,0,.024,0,.111,.005);
-    cyl(g,milk,0,.078,0,.084,.094,.054);
-    cyl(g,tea,0,.126,0,.075,.004);
+    const bowl=geom('teacup',()=>new T.LatheGeometry([[0,.023],[.052,.023],[.084,.127],
+      [.076,.127],[.047,.036],[0,.036]].map(v=>new T.Vector2(...v)),28));
+    M(g,milk,0,0,0,bowl);
+    if(filled)cyl(g,tea,0,.12,0,.075,.004,.074,28);
     hoop(g,trim,0,.128,0,.082,.006);
-    ring(g,milk,.09,.085,0,.038,.009);
+    tube(g,milk,[[.076,.104,0],[.099,.116,0],[.123,.109,0],[.13,.083,0],
+      [.117,.059,0],[.09,.049,0],[.06,.052,0]],.009);
     berry(g,0,.08,.071,.043);
+  }
+  function cakeStand(p,x,y,z){
+    const g=G(p,x,y,z,.22);
+    objectShade(p,x,y,z,.186,.167);
+    cyl(g,B,0,.006,0,.081,.012,.087);
+    cyl(g,milk,0,.023,0,.04,.024,.074);
+    cyl(g,B,0,.19,0,.009,.326);
+    const lower=.047,upper=.222;
+    for(const [height,r] of [[lower,.201],[upper,.145]]){
+      dessertPlate(g,height,r);
+      ball(g,B,0,height-.018,0,.051,.047,.051);
+      cyl(g,B,0,height+.005,0,.015,.012,.024);
+    }
+    // The brass stem ends in a heart-shaped carrying loop.
+    ball(g,B,0,.35,0,.036);
+    const arc=[[0,.354,0],[.027,.377,0],[.049,.402,0],[.054,.421,0],
+      [.048,.437,0],[.031,.445,0],[.014,.441,0]];
+    const mirror=arc.map(([x,y])=>[-x,y,0]).reverse();
+    tube(g,B,[...arc,[0,.427,0],...mirror],.008);
+
+    const flavours=[0xf77e96,0xa9cb68,0xf3a047,0xb396d9,0xcf6046,0x7ec6bd];
+    for(let i=0;i<flavours.length;i++){
+      const a=tau*i/flavours.length+.25,macaron=G(g,.122*Math.sin(a),lower,.122*Math.cos(a));
+      cyl(macaron,milk,0,.033,0,.05,.016,.05,24);
+      for(const s of [-1,1]){
+        ball(macaron,flavours[i],0,.033+s*.016,0,.11,.035,.11);
+        cyl(macaron,flavours[i],0,.033+s*.011,0,.053,.01,.053,24);
+      }
+    }
+
+    // Cut three little wedges from a layered sponge, points toward the stem.
+    const wedge=new T.Shape();
+    wedge.moveTo(0,-.029);
+    wedge.lineTo(-.051,-.103);
+    wedge.quadraticCurveTo(0,-.129,.051,-.103);
+    wedge.closePath();
+    function layer(slice,color,y,h){
+      const piece=geom('sponge/'+h,()=>new T.ExtrudeGeometry(wedge,{
+        depth:h-.003,bevelSize:.0015,bevelThickness:.0015,bevelSegments:2,curveSegments:8
+      }).rotateX(-pi/2));
+      M(slice,color,0,y+.0015,0,piece);
+    }
+    const cream=0xfff9ed,sponge=0xf5b253;
+    const fruit=new T.LatheGeometry([[0,0],[.015,0],[.021,.007],[.022,.016],
+      [.018,.029],[.01,.041],[.005,.045],[0,.046]].map(v=>new T.Vector2(...v)),12);
+    for(let i=0;i<3;i++){
+      const slice=G(g,0,upper,0,tau*i/3+.23);
+      layer(slice,sponge,0,.018);
+      layer(slice,cream,.018,.012);
+      layer(slice,0xd83346,.03,.007);
+      layer(slice,sponge,.037,.018);
+      layer(slice,cream,.055,.013);
+      ball(slice,cream,0,.07,.083,.062,.025,.061);
+      for(const s of [-1,1]){
+        ball(slice,sage,s*.022,.079,.078,.034,.011,.015).rotation.y=s*.46;
+      }
+      M(slice,0xd92233,0,.077,.086,fruit);
+      for(const s of [-1,1])ball(slice,0xffcf74,s*.01,.09,.105,.004,.007,.004);
+      ball(slice,0xffcf74,0,.103,.105,.004,.006,.004);
+    }
   }
   const burnished=new T.MeshStandardMaterial({color:0xe99549,roughness:.32,metalness:.37});
   function jug(p,x,y,z,scale=1,metal=false){
@@ -418,8 +505,8 @@ function buildKitchen(){
       box(runner,R,0,.563,s*.461,.161,.239,.019,.009);
       box(runner,trim,0,.468,s*.472,.156,.009,.005);
     }
-    cup(t,-.206,.678,.108,.08);
-    cup(t,.204,.678,.108,.65);
+    cakeStand(t,-.225,.675,.07);
+    cup(t,.204,.675,.108,.65,true);
     posy(t,-.045,.689,-.179,.86);
     const bow=G(t,-.045,.823,-.121);
     for(const s of [-1,1]){

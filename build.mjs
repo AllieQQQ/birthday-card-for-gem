@@ -17,10 +17,10 @@ const room = [
   'perch', 'bed', 'portal', 'fixtures', 'finish'
 ];
 const residents = [
-  'duet-menu', 'duet-pose', 'duet-walk', 'stature', 'girl', 'bamboo', 'lift',
+  'duet-menu', 'pet-menu', 'duet-pose', 'duet-walk', 'stature', 'girl', 'bamboo', 'lift',
   'feline-clip', 'coat', 'cats', 'residents', 'gestures', 'paws', 'contacts', 'routes', 'life'
 ];
-const actions = ['explore', 'interaction', 'duet', 'duet-tokens', 'bedtime', 'stargaze'];
+const actions = ['explore', 'interaction', 'duet', 'duet-tokens', 'bedtime', 'stargaze', 'pet-route', 'pet-play', 'pet-stars'];
 const script = name => read(name + '.js').trimEnd();
 const join = names => names.map(script).join('\n');
 const parts = {

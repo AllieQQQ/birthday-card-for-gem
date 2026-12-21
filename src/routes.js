@@ -284,5 +284,5 @@ function householdRoutes(house,rug){
     o.walk=.87*ease(0,.087,t)*(1-ease(.29,.4,t));o.sit=s;
     if(j.t>=1.98){c.spot=j.out?'':'seat';return true}
   }
-  return {sites,high,ground,point,turn,stairs,leap,couch,dist,face,arc,mix,ease,sat,basketStop,lift,boarding};
+  return {sites,high,ground,point,turn,stairs,leap,couch,dist,face,arc,mix,ease,sat,basketStop,lift,boarding,hop,aboard};
 }

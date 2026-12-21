@@ -6,7 +6,7 @@
   const lady=()=>residents?.actors[0];
   const readyForTwo=()=>{
     const c=lady();
-    return !!(c&&indoors&&!bedtime&&!steps&&!sequence&&c.u===up&&!c.onStair&&
+    return !!(c&&indoors&&!petVisit&&!bedtime&&!steps&&!sequence&&c.u===up&&!c.onStair&&
       !['stairs','sit'].includes(c.actions[0]?.kind)&&(!rest||rest.v===1&&rest.dir>0));
   };
   const pairFloor=(x,z)=>up?3.29:rug(x,z);

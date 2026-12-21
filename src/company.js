@@ -11,7 +11,7 @@
       const ahead={x:p.x+sin(a)*speed*.88,z:p.z+cos(a)*speed*.88};
       const axis=look.set(0,0,1).applyQuaternion(cam.quaternion);
       const context={hero:p,bed:bedtime&&!bedtime.menu&&!rest?bedtime:null,partner:bedtime?.pose||pair?.pose,passage:!!sequence,ahead,moving:speed>.08,hiking:!!steps,flight:!!steps||onArrival===beginSteps||onArrival===waitForFlight,chair:rest,seat:pair?.kind==='lean'?'sofa':rest?.kind||pending?.id,angle:atan2(axis.x,axis.z)-azimuth};
-      context.reserved=pair?.reserved;
+      context.reserved=pair?.reserved||(petVisit?.goal?[petVisit.goal]:null);
       context.approachingStairs=onArrival===beginSteps;
     const live=indoors||H.z>doorZ+.64;
       if(live||!residents.elapsed)residents.update(live?dt:0,context);

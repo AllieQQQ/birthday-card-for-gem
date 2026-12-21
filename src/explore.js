@@ -19,7 +19,7 @@
   const portalStep=()=>nav.local({x:-.145,y:baseY,z:doorZ+1.56});
   const range=(p,q)=>hypot(p.x-q.x,p.z-q.z);
   function resetHome(){
-    resetBed();resetDuet();
+    resetPets();resetBed();resetDuet();
     resetFurniture();
     sequence=steps=null;indoors=false;up=0;trip=[];onArrival=null;
     closeView=roomDetail=0;portal.set(0,0);
@@ -62,6 +62,15 @@
     }
     if(steps)return true;
     const hit=furnishing(ray);
+    if(petVisit?.playing){
+      if(hit.pet===petVisit.id)petVisit.touch=t;
+      else closePet();
+      return true;
+    }
+    if(petVisit){
+      if(hit.pet)hit.action();else closePet();
+      return true;
+    }
     if(bedTap(hit)||pairTap(hit))return true;
     const {owner,action:tapAction}=hit;
     if(owner)operate(owner);
@@ -112,7 +121,7 @@
     if(task&&action.getAttribute('aria-label')!==name)action.setAttribute('aria-label',name);
   }
   function houseAction(){
-    if(pair||bedtime){showAction(null);return}
+    if(petVisit||pair||bedtime){showAction(null);return}
     const p=nav.local(H);
     if(rest)showAction(stand,"起身");
     else if(steps||sequence||trip.length)showAction(null);
@@ -209,7 +218,8 @@
     const f=dt?1-Math.exp(-dt*10):1;
     yaw+=arc(yaw,wantYaw)*f;pitch=mix(pitch,wantPitch,f);
     const a=yaw-azimuth,p=nav.local(H),rise=clamp(.325+pitch,-.56,.99);
-    const lens=bedLens(dt,p)||pairLens(dt,p);
+    const lens=bedLens(dt,p)||pairLens(dt,p)||petLens(dt,p);
+    const visiting=!!lens&&lens===petFocus;
     const ux=sin(a),uz=cos(a),slope=Math.tan(rise);
     const high=up?2.76:2.97,base=up*3.29;
     const sitting=rest?.sit||0;
@@ -221,9 +231,18 @@
     for(let d=.09;d<distance+.06;d+=.055){
       const x=p.x+ux*d,z=p.z+uz*d,y=focus+slope*d;
       const sofaView=pair?.kind==='lean'&&p.z>2.54;
-      if((!((rest||sofaView)&&d<.8)&&nav.blocked(x,z,up,.125,y))||
+      // A low focal point can be just above a cushion or the stair rail.
+      // Check clearance at lens level when looking down at the visitor.
+      const clearance=visiting?max(y,up?1.09:.82):y;
+      if((!((rest||sofaView)&&d<.8)&&nav.blocked(x,z,up,.125,clearance))||
          (!up&&y>1.87&&hypot(x+1.65,z+2.36)<.43)){
         distance=min(distance,max(.01,d-.085));break;
+      }
+      // Shorten the orbit gradually as its side brushes a nearby corner.
+      if(visiting&&d>.86&&nav.blocked(x,z,up,.29,clearance)){
+        const margin=nav.blocked(x,z,up,.18,clearance)?.13:
+          nav.blocked(x,z,up,.235,clearance)?.34:.55;
+        distance=min(distance,d+margin);
       }
     }
     // Where the wall is too close for a third-person boom, the lens
@@ -298,7 +317,7 @@
     }
   }
   function inRoom(dt){
-    if(bedFrame(dt)||duetFrame(dt))return;
+    if(bedFrame(dt)||duetFrame(dt)||petFrame(dt))return;
     if(rest){seatFrame(dt);return}
     const p=nav.local(H),bx=H.x,bz=H.z;
     const x=joy.x+held('ArrowRight','KeyD')-held('ArrowLeft','KeyA');

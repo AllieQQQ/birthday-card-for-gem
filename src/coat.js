@@ -149,7 +149,13 @@ function makeKittenCoat(T,parent,paint,legs,L,palette){
     blend(points[10],b,hock,wrist,.908);points[11].copy(wrist);
     for(let j=0;j<12;j++){
       const hi=points[max(0,j-2)],lo=points[min(11,j+2)];
-      const roll=atan2(lo.z-hi.z,max(11,hi.y-lo.y))*(.46+.27*tucked);
+      let roll=atan2(lo.z-hi.z,max(11,hi.y-lo.y))*(.46+.27*tucked);
+      // A lifted foreleg passes horizontal as the paw reaches up. Keep
+      // the coat perpendicular to the forearm through that turn.
+      if(l.swat){
+        const raised=atan2(max(1,lo.z-hi.z),hi.y-lo.y);
+        roll+=(raised-roll)*l.swat;
+      }
       const up=sin(roll),fwd=cos(roll);
       const [w,d]=sizes[j];
       for(let i=0;i<n;i++){

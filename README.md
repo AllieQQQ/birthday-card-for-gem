@@ -1,4 +1,4 @@
-Build from scratch for my gem, with lots of love.
+Built from scratch for my Jem, with lots of love.
 
 **[🎁 Open your birthday card](https://allieqqq.github.io/birthday-card-for-gem/)**
 

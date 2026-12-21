@@ -42,6 +42,7 @@
     d.lens={age:0,yaw:wantYaw,pitch:wantPitch,zoom};
   }
   function releaseBed(d,reset=false){
+    resetLap(d);
     if(d.girl){
       const g=d.girl;
       if(reset&&d.friend.v){
@@ -122,13 +123,13 @@
     const occupied=residents.actors.some(c=>!c.human&&
       (c.spot==='bed'||c.actions[0]?.kind==='jump'&&c.actions[0].spot==='bed'&&c.actions[0].start));
     const waiting=occupied&&!d.leaving;
-    const leaving=d.leaving&&d.light===0&&d.nap===0;
+    const leaving=d.leaving&&!d.kittens&&d.light===0&&d.nap===0;
     const other=g.u&&!g.onStair?g:null;
     speed=waiting?0:walkBed(b,seat,other,false,dt,leaving);
     if(d.girl){
       const o=d.pose=soloGirl();
       o.walk=waiting?0:walkBed(g,friend,b,true,dt,leaving);
-      o.sit=friend.sit;o.star=smooth(.08,.91,o.sit);
+      o.sit=friend.sit;o.star=smooth(.08,.91,o.sit)*(1-(d.kittens?.light||0));
       o.look=clamp(arc(g.a,yawOf(g,b)),-.53,.53)*(1-o.walk);
       o.tilt=.07+.045*sin(t*1.48);
     }
@@ -146,6 +147,7 @@
     const lying=full&&d.kind==='nap'&&!d.leaving;
     d.nap=clamp(d.nap+dt*(lying?1:-1)*(reduced.matches?1.55:1)/1.98);
     const night=full&&!d.leaving&&d.kind==='stars';
+    if(night&&!d.kittens)startLap(d);
     d.light=clamp(d.light+dt*(night?.92:-1.75));
     d.clock=d.light?d.clock+dt:0;
     d.glow=smooth(0,1,d.light);
@@ -190,6 +192,11 @@
       f.width=mix(1.46+.28*join,1.98,nap);
       f.radius=1.80+.18*join+.48*narrow()+.26*k;
       f.height=mix(1.98,1.82,nap)+.57*k;
+      if(d.kittens){
+        const wide=d.kittens.wide;
+        f.x+=.454*wide;f.focus-=.435*wide;
+        f.width+=1.91*wide;f.radius+=.41*wide;f.height+=.61*wide;
+      }
     }
     f.weight=mix(f.weight,active?1:0,1-Math.exp(-dt*5));
     if(!active&&f.weight<.003){bedFocus=null;return}

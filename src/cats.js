@@ -352,6 +352,18 @@ function makeHouseCat(T, isLeo=false) {
       f(109,64,107)+3.4*follow+6*air+9*wash);
 
     const rail=q.ride,perch=rail?.paws||0;
+    const play=q.play,rear=play?.rear||0,carry=play?.carry||0;
+    if(play){
+      // Shift the pelvis over the planted hind toes. The shoulder girdle
+      // follows an arc of constant spine length as the front paws unfold.
+      const theta=1.29*rear;
+      hip.z-=19*rear;hip.y-=9*rear;
+      chest.z+=222*(cos(theta)-1)-19*rear;
+      chest.y+=222*sin(theta)-9*rear;
+      chest.z+=play.nuzzle||0;
+      chest.x+=play.lean||0;
+      chest.y+=17*carry;hip.y-=11*carry;
+    }
     if(rail){
       hip.y+=rail.hip||0;chest.y+=rail.chest||0;
       hip.y-=6*sit;
@@ -368,6 +380,12 @@ function makeHouseCat(T, isLeo=false) {
     const tilt=live*(.024*sin(1.75*clock)+.075*sin(.86*clock)*awake)+.105*wash+.08*groom;
     const faceRest=.19*rest+.17*stretch;
     head.rotation.set(-lift+faceRest-.018*breath+.029*follow*sin(phase*2-.35),look+.019*bind,tilt*(1-.55*walk)-.016*weight,'YXZ');
+    if(play){
+      head.rotation.z+=play.tilt||0;
+      head.position.y+=play.nod||0;
+      head.position.z-=rear*23;
+      head.position.x+=play.rub||0;
+    }
     if(side>0){
       // Roll the ribcage around its long axis, leaving the cheek resting
       // on the cushion. The eyes and nose then tip up with the belly.
@@ -403,7 +421,7 @@ function makeHouseCat(T, isLeo=false) {
         foot.rotation.x=.19*sin(PI*fold)**2;
       }
       const pad=q.pads?.[(front?2:0)+(s>0?1:0)];
-      leg.air=pad?.air||0;
+      leg.air=pad?.air||0;leg.swat=front?rear:0;
       leg.slide=pad?pad.z*(front?.29:.235):0;
       if(pad){
         toe.x+=pad.x;toe.z+=pad.z;toe.y+=pad.y;
@@ -451,6 +469,30 @@ function makeHouseCat(T, isLeo=false) {
         toe.y=mix(toe.y,283+73*wipe,up);
         toe.z=mix(toe.z,235-39*wipe,up)+104*sin(PI*wash);
         foot.rotation.x-=1.5*up;foot.rotation.y-=.44*up;foot.rotation.z-=.25*up;
+      }
+      if(play){
+        if(front){
+          const paw=(s>0?play.pawR:play.pawL);
+          if(rear){
+            const k=clamp((rear-(s>0?.08:0))/(s>0?.92:1));
+            toe.y+=k*(406+57*k+14*s);
+            toe.z+=k*61+81*sin(PI*k);
+            toe.x+=s*36*k;
+            foot.rotation.x-=k*1.34;
+            top.z+=k*34;
+          }
+          if(paw){
+            toe.x+=paw[0];toe.y+=paw[1];toe.z+=paw[2];
+            foot.rotation.x+=paw[3]||0;
+            top.z+=.23*paw[2];top.x+=.16*paw[0];
+            leg.air=max(leg.air,clamp(toe.y/54));
+          }
+        }
+        if(carry){
+          toe.y+=(front?81:58)*carry;
+          toe.z+=(front?53:28)*carry;
+          foot.rotation.x+=(front?.38:-.59)*carry;
+        }
       }
       ankle.set(0,34,0).applyQuaternion(foot.quaternion).add(toe);
       // Hinge planes bear alternately forwards and backwards like a real

@@ -10,12 +10,36 @@ function duetBlocking(kind,k=0){
   return {gap:.60,b:0,g:0};
 }
 
+// Solve a two-link chain in the shoulder's own coordinates. The elbow
+// pole fixes the plane of the joint and avoids a sudden side flip.
+function reachPalm(T,r,side,goal,pole,w){
+  const {min,max,sqrt}=Math,V=(...v)=>new T.Vector3(...v),up=V(0,1,0);
+  const l=r.arms[side>0?1:0],him=!!l.hand,hand=him?l.hand:l.palm;
+  const {shoulder,elbow,wrist}=l,u=him?120:105.6,v=him?126:118.24;
+  const tip=r.coat.worldToLocal(goal),axis=tip.sub(shoulder);
+  const d=max(11,min(u+v-.25,axis.length()));
+  axis.normalize();
+  const across=(u*u-v*v+d*d)/(2*d),offset=sqrt(max(0,u*u-across*across));
+  const normal=V(...pole);
+  normal.addScaledVector(axis,-normal.dot(axis)).normalize();
+  const first=axis.clone().multiplyScalar(across).addScaledVector(normal,offset);
+  const second=axis.clone().multiplyScalar(d).sub(first);
+  const prev=hand.position.clone().sub(elbow).normalize();
+  const line=elbow.clone().sub(shoulder).normalize().lerp(first.normalize(),w).normalize();
+  const end=prev.lerp(second.normalize(),w).normalize();
+  elbow.copy(shoulder).addScaledVector(line,u);
+  wrist.copy(elbow).addScaledVector(end,him?98:86.24);
+  hand.position.copy(elbow).addScaledVector(end,v);
+  hand.quaternion.setFromUnitVectors(up,end.negate());
+  if(him)l.sleeve(shoulder,elbow,wrist);else l.join();
+}
+
 function duetPose(T,boy,girl,kind,k,a,time,motion=0){
   if(k<=0)return;
-  const {sin,cos,PI,max,min,sqrt}=Math;
+  const {sin,cos,PI,max,min}=Math;
   const smooth=(lo,hi,x)=>{const u=min(1,max(0,(x-lo)/(hi-lo)));return u*u*(3-2*u)};
   const V=(...v)=>new T.Vector3(...v);
-  const sx=sin(a),cx=cos(a),up=V(0,1,0),t=time||0;
+  const sx=sin(a),cx=cos(a),t=time||0;
   const b=boy.root.duet,g=girl.root.duet;
   const B=boy.root.getWorldPosition(V()),G=girl.root.getWorldPosition(V());
   const relative=(origin,x,y,z)=>V(origin.x+cx*x+sx*z,origin.y+y,origin.z+cx*z-sx*x);
@@ -24,28 +48,7 @@ function duetPose(T,boy,girl,kind,k,a,time,motion=0){
     const ang=r.neck.rotation;
     ang.set(ang.x+w*(x-ang.x),ang.y+w*(y-ang.y),ang.z+w*(z-ang.z),'YXZ');
   }
-  // Solve a two-link chain in the shoulder's own coordinates. The elbow
-  // pole fixes the plane of the joint and avoids a sudden side flip.
-  function reach(r,side,goal,pole,w=k){
-    const him=r===b,l=r.arms[side>0?1:0],hand=him?l.hand:l.palm;
-    const {shoulder,elbow,wrist}=l,u=him?120:105.6,v=him?126:118.24;
-    const tip=r.coat.worldToLocal(goal),axis=tip.sub(shoulder);
-    const d=max(11,min(u+v-.25,axis.length()));
-    axis.normalize();
-    const across=(u*u-v*v+d*d)/(2*d),offset=sqrt(max(0,u*u-across*across));
-    const normal=V(...pole);
-    normal.addScaledVector(axis,-normal.dot(axis)).normalize();
-    const first=axis.clone().multiplyScalar(across).addScaledVector(normal,offset);
-    const second=axis.clone().multiplyScalar(d).sub(first);
-    const prev=hand.position.clone().sub(elbow).normalize();
-    const line=elbow.clone().sub(shoulder).normalize().lerp(first.normalize(),w).normalize();
-    const end=prev.lerp(second.normalize(),w).normalize();
-    elbow.copy(shoulder).addScaledVector(line,u);
-    wrist.copy(elbow).addScaledVector(end,him?98:86.24);
-    hand.position.copy(elbow).addScaledVector(end,v);
-    hand.quaternion.setFromUnitVectors(up,end.negate());
-    if(him)l.sleeve(shoulder,elbow,wrist);else l.join();
-  }
+  const reach=(r,side,goal,pole,w=k)=>reachPalm(T,r,side,goal,pole,w);
   if(kind==='wave'){
     turn(b,.16+.022*rest,.53,.036);
     turn(g,-.21+.015*swell,-.48,.14+.032*rest);

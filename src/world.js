@@ -399,7 +399,8 @@ function makeTreasure(){
     <button class="story-view" aria-label="视角回正"></button>
     <div class="stick" aria-hidden="true"><i></i></div>
     <div class="story-tip" aria-live="polite"></div>
-    <button class="story-jump" type="button" aria-label="跳跃" hidden>
+    <button class="story-jump" type="button" aria-label="跳跃" aria-describedby="jump-hint" hidden>
+      <span id="jump-hint" lang="en">Press and hold to choose where to jump.</span>
       <svg viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
         <path d="M9.4 25.5C10.5 17.4 14.6 11.8 23.7 11.2M18.3 7.6L24.4 11L20.6 17.2"/>
         <path d="M16.9 24.5L14.6 27.1M10.8 17.6L8.2 19.8" stroke-width="1.4"/>

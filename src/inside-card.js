@@ -86,6 +86,7 @@ function insideCard(T,stage,exit,reduced){
     }
     if(next==='play'){
       H.set(0,.025,entrance());hero.rotation.set(0,PI,0,'XYZ');
+      jumpHint.classList.add('is-visible');
     }
   }
   function halt(){
@@ -114,7 +115,7 @@ function insideCard(T,stage,exit,reduced){
     });
   }
   function stop(){
-    resetBed();resetDuet();
+    resetPets();resetBed();resetDuet();
     clearHover();cancelAnimationFrame(frameID);frameID=0;part='';halt();clearRoute();resetJump();
   }
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(part)exit()});
@@ -180,6 +181,7 @@ function insideCard(T,stage,exit,reduced){
   const terrain=makeJumpTerrain(boxes,cake,(x,z)=>
     abs(x)<1.48&&z<doorZ+.1&&z>doorZ-2.54?ground(x,z):floorAt(x,z),navigation);
   const ring=makeLandingRing(T,S,day),jumpButton=get('.story-jump');
+  const jumpHint=get('#jump-hint');
   const holdMs=185,aimRay=new T.Raycaster();
   let aim=null,flight=null,overview=0,lift=0,air=0,hover=0;
   function resetJump(){
@@ -191,6 +193,9 @@ function insideCard(T,stage,exit,reduced){
     const visible=outdoors();
     jumpButton.hidden=!visible;
     jumpButton.disabled=!!(climb||flight);
+    if(jumpHint.classList.contains('is-visible')&&(!visible||aim||flight||climb||age>=6)){
+      jumpHint.classList.remove('is-visible');
+    }
     if(deck?.tier&&visible){
       if(!stage.dataset.onTier)stage.dataset.onTier='true';
     }else if(stage.dataset.onTier)delete stage.dataset.onTier;
@@ -908,11 +913,12 @@ function insideCard(T,stage,exit,reduced){
     /* resident update */
     accompany(dt,scene);
     if(residents)finishMoment(dt);
-    if(bedtime)bedDetails(bedtime);
-    if(part==='play')glideHeart(dt);
+    if(bedtime){bedDetails(bedtime);lapScene(bedtime,dt)}
+    if(part==='play'){glideHeart(dt);petDetails()}
     const dayMix=scene===day?(part==='opening'?smooth(2.92,4.24,age):1):0;
     roomDetail=scene===day?(sequence||indoors?1:doorFocus()):0;
     print.render(scene,cam,through?day:null,entrance()-exitZ,dayMix,roomDetail);
+    petControls();
     hoverFurniture();
     if(!roomReady&&t>.72)roomReady=house.prepare();
     frameID=requestAnimationFrame(tick);

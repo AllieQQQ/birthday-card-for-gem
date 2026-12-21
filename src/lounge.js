@@ -24,6 +24,38 @@ function buildLounge(){
       if(i===2)box(q,B,0,.046,0,.117,.005,.067,.002);
     });
   }
+  function cookiePlate(p,x,y,z){
+    const g=G(p,x,y,z),r=.242,base=.07*r;
+    objectShade(p,x,y,z,.296,.278);
+    dessertPlate(g,base,r);
+    // Round the baked edges and vary the outline just a little between chips.
+    const dough=new T.LatheGeometry([[0,0],[.057,0],[.066,.003],[.07,.009],
+      [.07,.021],[.065,.029],[.054,.033],[.029,.036],[0,.037]].map(v=>new T.Vector2(...v)),32);
+    const v=dough.attributes.position;
+    for(let i=0;i<v.count;i++){
+      const x=v.getX(i),z=v.getZ(i),a=Math.atan2(x,z);
+      const swell=1+.021*sin(6*a)+.017*cos(9*a);
+      v.setXYZ(i,x*swell,v.getY(i),z*swell);
+    }
+    dough.computeVertexNormals();
+    function cookie(x,y,z,a,tint){
+      const q=G(g,x,base+y,z,a);
+      M(q,tint,0,0,0,dough);
+      for(const [u,d,size] of [[-.013,.004,.021],[.023,.017,.017],[-.039,-.026,.019],
+          [-.032,.036,.016],[.012,-.034,.022],[.05,-.009,.016],[.006,.05,.013]]){
+        const h=.035-1.9*(u*u+d*d);
+        ball(q,0x522619,u,h,d,size,.013,size*.88).rotation.y=u*46;
+      }
+      ball(q,0x622818,.02,.016,.065,.019,.014,.011);
+    }
+    const baked=0xd9893c,butter=0xf0af57;
+    for(let i=0;i<5;i++){
+      const a=tau*i/5+.11;
+      cookie(.124*sin(a),0,.124*cos(a),a*2.7,i%2?baked:butter);
+    }
+    cookie(-.076,.035,-.008,-.62,baked);
+    cookie(.074,.035,-.037,1.23,butter);
+  }
   buildFlowerNiches();
   // A cherry coloured, button-tufted settee and turned wooden feet.
   const sofa=wall(180,3.84);feature('sofa',sofa);
@@ -81,15 +113,7 @@ function buildLounge(){
   inlay.rotation.x=-PI/2;inlay.scale.y=.588;
   bookStack(t,-.262,.529,0);
   objectShade(t,-.262,.526,0,.268,.197);
-  objectShade(t,.294,.526,0,.234,.208);
-  cyl(t,ivory,.294,.551,0,.161,.029,.119);
-  cyl(t,C,.294,.641,0,.096,.141,.062);
-  cyl(t,0x7d3824,.294,.714,0,.081,.005);
-  ring(t,R,.294,.664,0,.094,.006).rotation.x=PI/2;
-  ring(t,ivory,.396,.655,0,.047,.015);
-  ring(t,R,.294,.564,0,.14,.005).rotation.x=PI/2;
-  ring(t,B,.294,.71,0,.096,.005).rotation.x=PI/2;
-  sewnBerry(t,.294,.636,.082,.061);
+  cookiePlate(t,.276,.526,0);
   // Walnut music cabinet, an open slot of LPs, panelled doors and brass pulls.
   const m=wall(135,4.18);
   for(const s of pair)for(const z of [.072,.571])ball(m,D,s*.739,.105,z,.134,.21,.134);

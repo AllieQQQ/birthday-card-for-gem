@@ -7,6 +7,7 @@ function makeLife(house,cast,rug){
   const [girl,whiskey,leo]=actors;
   const positionLift=cast.mount?.(lift.rail);
   let now=0,hero,ctx,sofaUntil=0,busyChair=null,noticed=null;
+  let called=null;
   const sequence={
     girl:[['stove',22],['tea',20],['seat',30],['vanity',22],['toys',22],['bedside',19],
       ['view',21],['study',26],['tea',23],['seat',35],['desk',26]],
@@ -113,6 +114,66 @@ function makeLife(house,cast,rug){
     if(c.spot&&tag===c.spot)tag=c.u?'upstairs':'rug';
     schedule(c,tag,duration*(.91+.24*random(c)));
   }
+  // Keep any leap or lift trip that has already started. Only replace
+  // future stops, so a cancellation never drops a passenger in midair.
+  function cancelCall(c){
+    if(!c||called!==c)return;
+    const j=c.actions[0];
+    c.actions.length=j?.start||j?.trip?1:0;
+    c.goal='';c.petLanding=null;called=null;
+  }
+  function callPet(c,level){
+    if(!hero)return false;
+    if(called!==c){
+      if(called)cancelCall(called);
+      const j=c.actions[0];
+      c.actions.length=j?.start||j?.trip?1:0;
+      called=c;c.goal='called';
+    }
+    if(!c.actions.length){
+      const q=c.pose.q;
+      if(c.spot==='step')c.actions.push(job('stairs',{up:1-level}));
+      else if(c.spot||max(q.sit,q.lie,q.stretch,q.turn)>.04)toFloor(c);
+      else if(c.u!==level)c.actions.push(walk(boarding[c.u]),job('stairs',{up:c.u}));
+      else{cancelCall(c);return true}
+    }
+    const j=c.actions[0];
+    if(j.kind!=='jump'||j.start)c.petLanding=null;
+    if(c.u!==level||c.spot==='step'||j.trip){
+      const other=c===leo?whiskey:leo;
+      // The resident asleep in the parked basket first rides to the
+      // nearest stop, then walks away from the boarding patch.
+      if(other.spot==='step'&&!other.actions[0]?.trip&&!girl.onStair){
+        other.actions.length=0;schedule(other,'hall',6);
+      }
+      for(const p of boarding){
+        if(hero.u===p.u&&dist(hero,p)<.68)c.petLanding=p;
+        for(const b of actors){
+          const front=b.actions[0];
+          if(b.u!==p.u||b.spot||b.onStair||!front)continue;
+          if(b===c&&!actors.some(r=>r!==c&&r.onStair))continue;
+          const waiting=front.kind==='stairs'||b.actions[1]?.kind==='stairs';
+          if(dist(b,p)>(waiting?1.5:.71))continue;
+          if(hero.u===p.u&&dist(b,hero)<.68)c.petLanding=b;
+          // Leave room for a resident already on the landing to step
+          // out into the aisle before the passenger can jump down.
+          if(!c.petLanding&&hero.u===p.u&&dist(b,p)<.62&&dist(b,hero)<1.14&&
+             j.trip?.stage==='dock'&&j.trip.clock>.65){
+            const a=face(b,hero);
+            c.petLanding=point(b.x+.49*sin(a),b.z+.49*cos(a),p.u);
+          }
+          if(front.kind==='stairs'){
+            // A walker may already be at the threshold with no room to
+            // enter. Return to the same patch after the passenger lands.
+            b.actions.unshift(walk(point(b.x,b.z,b.u)));
+          }
+          makeSpace(b,p,true);
+        }
+      }
+      if(girl.onStair&&dist(nav.landing[level],hero)<.68)c.petLanding=nav.landing[level];
+    }
+    return false;
+  }
   const clearance=c=>c.human?.552:.612;
   const reservedForBed=(x,z)=>x<.03&&x>-1.5&&z<.69&&z>-.32;
   // Check the two residents independently of the player's right of way.
@@ -143,10 +204,11 @@ function makeLife(house,cast,rug){
     const avoid=(x,z)=>{
       if(!clear(x,z))return false;
       if(fromD<clearance(c)&&hypot(x-hero.x,z-hero.z)>fromD)return false;
+      if(c===called&&!catBlocked(c,x,z,true)&&others.every(b=>hypot(x-b.x,z-b.z)>=min(dist(c,b),c.radius+b.radius+.063)))return false;
       return true;
     };
     // At invitation speed a diagonal can just graze the first newel.
-    const pad=c.pad+(c.human&&!c.u&&ctx.bed?.invite ? .005 : 0);
+    const pad=c.pad+(c===called ? .01 : c.human&&!c.u&&ctx.bed?.invite ? .005 : 0);
     const nodes=nav.path(c,j.to,c.u,pad,avoid);
     if(dist(nodes.at(-1)||c,j.to)>.045)return false;
     j.path=nodes;return true;
@@ -158,6 +220,23 @@ function makeLife(house,cast,rug){
     // the narrow gap between the cupboard and the bottom tread.
     const yielding=threshold&&invited&&!c.u&&actors.some(b=>!b.human&&!b.spot&&!b.onStair&&
       dist(b,nav.landing[b.u])<(b.u?1.02:1.33));
+    if(threshold&&called&&called!==c&&called.u!==hero.u&&!j.flee){
+      j.t=0;return;
+    }
+    // Don't enter a one-cat-wide aisle head on with someone disembarking.
+    // Back up into the room until they have passed the foot of the bed.
+    if(c===called&&threshold&&!j.flee){
+      const gap=dist(c,j.to);
+      const leaving=floorActors(c).find(b=>dist(b,j.to)<min(gap,1.56)&&
+        (c.u?b.z<.12&&b.z>-1.81&&b.x>.15:b.x>2.63&&b.z>.52));
+      if(leaving){
+        makeSpace(leaving,j.to,true);
+        if(gap<1.95||dist(c,leaving)<.9){
+          makeSpace(c,j.to,true);
+          return;
+        }
+      }
+    }
     const flightBusy=yielding||threshold&&actors.some(b=>b!==c&&b.onStair&&
       !(invited&&(b.spot==='step'&&!b.actions[0]?.trip||dist(c,j.to)>1.04)));
     if(threshold&&!j.flee&&(flightBusy||ctx.flight||ctx.hiking)){
@@ -177,7 +256,7 @@ function makeLife(house,cast,rug){
       }
       return;
     }
-    if(!j.flee&&j.t>19){
+    if(!j.flee&&j.t>19&&c!==called){
       c.actions.splice(1,Infinity,job('rest',{place:'wait',a:c.a,length:3.4}));return true;
     }
     if(c.goal==='visit'&&!j.flee&&c.u===hero.u&&now>(j.followAt||0)&&j.t<4.2&&dist(j.to,hero)>1.27){
@@ -189,7 +268,12 @@ function makeLife(house,cast,rug){
     if(!j.path?.length){
       if(j.retry>now)return;
       if(!plan(c,j)){
+        if(called&&j.flee&&j.t>.95)return true;
         j.retry=now+.54+random(c)*.38;
+        if(c===called){
+          for(const b of floorActors(c))if(dist(b,c)<.92||dist(b,j.to)<1.2)makeSpace(b,c,true);
+          return;
+        }
         if((j.failed=(j.failed||0)+1)>5){
           // A visitor is standing on our preferred patch. Rest where
           // there is room instead of cutting across the furniture.
@@ -227,7 +311,7 @@ function makeLife(house,cast,rug){
     const entering=hero.u===c.u&&hypot(x-hero.x,z-hero.z)<min(dist(c,hero),clearance(c));
     if(entering||catBlocked(c,x,z,true)||nav.blocked(x,z,c.u,c.pad)||occupied(c,x,z,others)&&
           !(dist(c,hero)<clearance(c)&&hypot(x-hero.x,z-hero.z)>=dist(c,hero))&&
-          !((j.flee||catBlocked(c,c.x,c.z))&&others.every(b=>hypot(x-b.x,z-b.z)>=min(dist(c,b),c.radius+b.radius)))){
+          !((j.flee||c===called||catBlocked(c,c.x,c.z))&&others.every(b=>hypot(x-b.x,z-b.z)>=min(dist(c,b),c.radius+b.radius)))){
       j.path=null;j.retry=now+.26;return;
     }
     c.x=x;c.z=z;c.y=ground(c);
@@ -256,13 +340,14 @@ function makeLife(house,cast,rug){
   function makeSpace(c,p,urgency){
     const job0=c.actions[0];
     if(c.spot||c.onStair||c.evade>now||!job0||!['walk','rest','rise'].includes(job0.kind))return;
-    const d=dist(c,p),a=face(p,c);
+    const clearing=called&&p===boarding[c.u];
+    const d=dist(c,p),a=clearing&&d<.01?(c.u?0:-PI/2):face(p,c);
     const other=floorActors(c);
     const sideways=c.human&&job0.kind==='rest';
     const angles=sideways&&urgency?[1.36,-1.36,.89,-.89,0]:[0,.78,-.78,1.36,-1.36,1.94,-1.94,2.5,-2.5];
     for(const r of [.58,.85,1.14])for(const v of angles){
       const q=point(c.x+r*sin(a+v),c.z+r*cos(a+v),c.u);
-      if(dist(q,p)<max(.6,d+.12)||!free(c,q)||occupied(c,q.x,q.z,other))continue;
+      if(dist(q,p)<max(clearing&&!c.human?.51:.6,d+.12)||!free(c,q)||occupied(c,q.x,q.z,other))continue;
       let safe=true;
       for(let k=1;k<=12;k++){
         if(nav.blocked(mix(c.x,q.x,k/12),mix(c.z,q.z,k/12),c.u,c.pad)){safe=false;break}
@@ -465,6 +550,7 @@ function makeLife(house,cast,rug){
       return;
     }
     if(c.paused)return;
+    if(c===called&&!c.actions.length)return;
     if(!c.actions.length)next(c);
     const j=c.actions[0],o={};j.t+=dt;c.shadow=null;
     let done=false;
@@ -503,6 +589,14 @@ function makeLife(house,cast,rug){
         for(const da of [.68,-.68,1.17,-1.17,1.6,-1.6]){
           const p=point(c.x+1.13*sin(a+da),c.z+1.13*cos(a+da),c.u);
           if(free(c,p)&&clear(p)){j.to=p;break}
+        }
+        if(c===called&&!clear(j.to)){
+          if(hero.u===c.u&&!pathClear([c,j.to],.615)){
+            const dx=j.to.x-c.x,dz=j.to.z-c.z;
+            const k=sat(((hero.x-c.x)*dx+(hero.z-c.z)*dz)/max(.00001,dx*dx+dz*dz));
+            c.petLanding=point(c.x+dx*k,c.z+dz*k,c.u);
+          }
+          if(girl.u===c.u&&!pathClear([c,j.to],catGap,girl))makeSpace(girl,j.to,true);
         }
       }
       if(j.start||clear(j.to))done=leap(c,j,o,dt);
@@ -654,8 +748,9 @@ function makeLife(house,cast,rug){
       now+=dt;
       house.advanceToys?.(dt);
       if(ctx.seat==='sofa')sofaUntil=now+3;
-      if(ctx.bed)prepareBed(ctx.bed);
+      if(ctx.bed&&!ctx.bed.kittens)prepareBed(ctx.bed);
       for(const c of actors){
+        if(!c.human&&ctx.bed?.kittens)continue;
         if(c.human&&ctx.partner){
           const o=ctx.partner;
           o.stride=c.stride;
@@ -681,10 +776,18 @@ function makeLife(house,cast,rug){
           const q=c.pose.q;
           c.tuck=sat((c.tuck||0)+2.8*dt);q.ride.guard=ease(0,1,c.tuck);
         }else{
-          const stride=calling&&c.human&&c.y<1.94?3:1;
+          const j=c.actions[0],stage=j?.trip?.stage;
+          const hidden=c===called&&c.u!==hero.u&&
+            (!c.onStair||stage==='call'||stage==='board'||stage==='settle');
+          const stride=calling&&c.human&&c.y<1.94?3:
+            hidden?(j?.kind==='walk'||stage==='call'?4:2):
+            called&&stage==='travel'?2:1;
+          // A leap still needs distinct push-off, flight and landing frames
+          // even when we are catching up on the other floor.
+          const substep=hidden&&(j?.kind==='jump'||stage==='board')?1.24*dt/stride:dt;
           for(let k=0;k<stride;k++){
-            tick(c,dt);
-            if(c.u&&c.human&&calling)break;
+            tick(c,substep);
+            if(c.u&&c.human&&calling||c===called&&(c.actions[0]!==j||stage!==j?.trip?.stage))break;
           }
         }
         if(c.human)gold(c,dt);
@@ -692,7 +795,7 @@ function makeLife(house,cast,rug){
       }
     }
     contacts.refresh();
-    positionLift?.(lift.i);
+    if(!ctx.bed?.kittens)positionLift?.(lift.i);
   }
   function yieldSeat(id){
     if(!hero)return;
@@ -759,5 +862,5 @@ function makeLife(house,cast,rug){
     if(!c)return;
     c.action={pose,left:duration};
   }
-  return {actors,lift,contacts,update,yieldSeat,clearForPair,fixture,pause,perform,get elapsed(){return now}};
+  return {actors,lift,positionLift,contacts,update,yieldSeat,clearForPair,makeSpace,fixture,pause,perform,callPet,cancelCall,get elapsed(){return now}};
 }

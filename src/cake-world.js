@@ -257,7 +257,6 @@ function makeBirthdayCake(T) {
   });
   repeat(berry,paper(0xffffff,{map:berryPrint,vertexColors:true}),berries);
   function chocolateSign() {
-    // Match the hand-lettered Gem on the paper card, including the curled G.
     const face=ink(768,384,(c,w,h)=>{
       c.translate(w/2,h/2);c.scale(5.65,5.12);
       const chocolate=c.createLinearGradient(0,-38,0,38);
@@ -270,10 +269,6 @@ function makeBirthdayCake(T) {
       c.fill(new Path2D('M-59 -11 Q-61 -28 -53 -28 Q-11 -30 29 -27 Q-8 -24 -46 -23 Q-56 -23 -59 -11Z'));
       c.fillStyle='#4d263f40';
       c.fill(new Path2D('M-30 29 Q40 28 55 23 Q59 21 60 13 Q62 28 54 29Z'));
-      const script=new Path2D('M25 13 C34 2 26 -2 16 4 C5 10 -3 29 5 33 C11 36 21 27 26 20 '+
-        'M18 22 Q24 20 31 20 M26 21 C23 35 17 46 10 46 C2 45 12 37 22 34 Q28 32 33 27 '+
-        'C40 26 46 17 41 17 C34 17 26 34 36 34 Q43 34 50 19 '+
-        'M51 18 L46 34 C50 26 57 16 60 18 Q63 19 56 34 C62 23 68 16 71 18 C74 20 65 31 69 34 Q72 36 81 26');
       c.lineWidth=3.2;c.lineCap=c.lineJoin='round';
       c.fillStyle=c.strokeStyle='#fff5df'; c.shadowColor='#3b1917'; c.shadowOffsetY=6;c.shadowBlur=4;
       for(const x of [-49.5,49.5]){
@@ -284,7 +279,7 @@ function makeBirthdayCake(T) {
         }
         c.closePath(); c.fill();
       }
-      c.translate(-38,-23);c.scale(.94,1);c.stroke(script);
+      c.translate(-38,-23);c.scale(.94,1);c.stroke(jemLettering);
     });
     const shape=new T.Shape(),x=1.15,y=.594,r=.158;
     shape.moveTo(-x+r,-y);shape.lineTo(x-r,-y);shape.quadraticCurveTo(x,-y,x,-y+r);

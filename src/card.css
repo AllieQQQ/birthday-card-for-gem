@@ -12,9 +12,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:no
 #card [data-part$="-parcel"],
 #card [data-part$="-lid"],
 #card [data-part="pink-cap"]{filter:blur(.8px)}
-.wick,.balloon,.star,.strawberry,.cream,#gem-plaque,#pink-gift{position:fixed;z-index:1;appearance:none;background:transparent;border:0;padding:0;margin:0;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#gem-plaque{z-index:2;border-radius:11%}
-#gem-plaque:focus-visible{outline:2px dashed #fff4d5;outline-offset:-2px}
+.wick,.balloon,.star,.strawberry,.cream,#jem-plaque,#pink-gift{position:fixed;z-index:1;appearance:none;background:transparent;border:0;padding:0;margin:0;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#jem-plaque{z-index:2;border-radius:11%}
+#jem-plaque:focus-visible{outline:2px dashed #fff4d5;outline-offset:-2px}
 .strawberry,.cream{border-radius:48% 48% 32% 32%}
 .strawberry:focus-visible,.cream:focus-visible{outline:2px dashed #bc3c5e;outline-offset:1px}
 #pink-gift{overflow:visible}
@@ -138,5 +138,30 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:no
 #storybook[data-aiming] button.story-jump{transform:scale(.94);color:#a15533}
 #storybook[data-part=play] button.story-jump{display:grid}
 
-/* @include tier.css *//* @include duet-menu.css */
+#jump-hint{
+  position:absolute;right:calc(100% + 12px);top:50%;translate:0 -50%;pointer-events:none;
+  width:max-content;padding:11px 17px;border-radius:20px;
+  background:#fff4e3;color:#92364c;text-wrap:balance;
+  font:600 14px/1.35 ui-rounded,"Avenir Next",system-ui,sans-serif;
+  opacity:0;visibility:hidden;transition:opacity .24s,visibility 0s .24s;
+}
+#jump-hint.is-visible{opacity:1;visibility:visible;transition-delay:0s}
+#jump-hint::before{
+  content:"";position:absolute;inset:4px;border:1px dashed #df917e;border-radius:inherit;
+}
+#jump-hint::after{
+  content:"";position:absolute;left:100%;top:50%;translate:-50% -50%;rotate:45deg;
+  width:12px;height:12px;border-radius:2px;background:inherit;z-index:-1;
+}
+@media(max-width:560px),(max-width:940px) and (max-height:660px){
+  #jump-hint{width:176px;padding:10px 13px}
+}
+@media(max-width:389px),(max-width:660px) and (orientation:landscape){
+  #jump-hint{max-width:calc(100vw - 214px);padding:9px 10px;font-size:clamp(12px,3.5vw,13px)}
+}
+@media(max-width:660px) and (orientation:landscape){
+  #jump-hint{max-width:max(110px,50vw - 125px - env(safe-area-inset-right,0px))}
+}
+
+/* @include tier.css *//* @include duet-menu.css *//* @include pet-menu.css */
 /* @include credit.css */

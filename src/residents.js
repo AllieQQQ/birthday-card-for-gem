@@ -20,9 +20,9 @@ function makeHousehold(T,S,house,print){
     rig.add(root);family.add(rig);
     rig.traverse(o=>{
       if(!o.isMesh)return;
-      // Ignore ground shadows and the cats. Only visible wooden parts
-      // of the lady, including her star, can open the pair menu.
+      // Only carvings receive taps. Leave the shadows click-through.
       if(human&&o!==shade&&o!==contact)o.userData.partner=true;
+      else if(!human&&o!==shade&&o!==contact&&!prints.includes(o))o.userData.pet=id;
       else o.raycast=ignore;
       for(const m of [].concat(o.material)){
         if(!m.isMeshStandardMaterial)continue;

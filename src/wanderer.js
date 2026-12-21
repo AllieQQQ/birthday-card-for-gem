@@ -396,6 +396,104 @@ function makeWoodenBoy(T){
     shorts.scale.set(.72+.28*fold,.2+.8*fold,.72+.28*fold);
     shorts.position.y=222*(1-fold);
   }
+  // Paw interactions use the same carving. The caller supplies palm and
+  // gaze targets in metres in the boy's floor frame, independent of yaw.
+  const aim=V(),pole=V(),tip=V(),hinge=V(),socket=V(),inverse=new T.Quaternion();
+  const down=V(0,-1,0),joint=V(),bend=new T.Quaternion();
+  function bendJoint(base,end,u,v,x,y,z){
+    aim.subVectors(end,base);
+    const d=max(1e-6,aim.length());
+    aim.divideScalar(d);
+    const along=(u*u-v*v+d*d)/(2*d);
+    pole.set(x,y,z);
+    pole.addScaledVector(aim,-pole.dot(aim)).normalize();
+    return hinge.copy(base).addScaledVector(aim,along)
+      .addScaledVector(pole,Math.sqrt(max(0,u*u-along*along)));
+  }
+  function withPet(t,dt,pose={}){
+    const k=max(0,min(1,pose.kneel||0)),reach=max(0,min(1,pose.reach||0));
+    const {gaze,left,right}=pose,look=max(0,min(1,pose.attention??max(k,reach)));
+    const breath=sin(t*2.35),unit=model.scale.x;
+    const forward=reach*ramp(.22,.49,max(left?.[2]||0,right?.[2]||0));
+    const side=(right?1:0)-(left?1:0);
+    const step=ramp(0,.58,k),fold=ramp(.15,1,k);
+    // Follow the petting hand back up so the chin stays clear of both
+    // the raised fingers and the tips of the cat's ears.
+    const high=k*reach*ramp(.407,.59,max(left?.[1]||0,right?.[1]||0));
+    const lean=.435*k+.125*forward-.096*high;
+    const twist=-.134*side*forward;
+    const shift=44*k-13*sin(PI*k);
+    const lift=2.6*breath+29*high-63*fold-12*sin(PI*k);
+    // The forward foot plants before the hips sink. The rear heel rolls
+    // off the floor around the ball of the shoe as the weight comes over.
+    walk=knocking=rap=0;wasSeated=true;
+    model.rotation.x=0;model.position.set(0,0,0);
+    shadePose(1);fitShorts(.74*fold);
+    body.position.set(-10*k,234+lift,shift);
+    body.rotation.set(lean,twist,.019*k-.025*side*forward,'ZXY');
+    inverse.copy(body.quaternion).invert();
+    const nx=gaze?.[0]||0,ny=(gaze?.[1]??.36)/unit,nz=(gaze?.[2]??.62)/unit;
+    const pitch=Math.atan2(body.position.y+372*cos(lean)-ny,max(138,nz-shift-372*sin(lean)));
+    const yaw=Math.atan2(nx,max(.22,(nz-shift-372*sin(lean))*unit));
+    neck.rotation.set(.012+.012*breath-lean+look*max(-.36,min(.53-.108*high,pitch*.74)),
+      .029*sin(1.35*t)-.86*twist+look*max(-.58,min(.58,yaw)),
+      (pose.tilt||0)+look*(.032*sin(1.72*t)-.038*side),'ZXY');
+    eyelids(max(0,min(1,pose.blink||0)));
+    const palms={};
+    for(const {side:s,hip,shoe,knee,ankle,leg,elbow,wrist,hand,sleeve} of limbs){
+      const front=s<0,heel=front?0:.36*fold;
+      shoe.rotation.set(heel,s*(.063+.067*k),0);
+      shoe.position.set(s*(67+(front?24*step:0)),
+        front?31*sin(PI*step):93*sin(heel),front?125*step:93*(1-cos(heel)));
+      ankle.set(0,83,-3).applyQuaternion(shoe.quaternion).add(shoe.position);
+      hip.position.set(64*s-10*k,285+lift,shift-2);
+      const thigh=61+36*k;
+      bendJoint(hip.position,ankle,thigh,141-15*k,s*.48,0,1);
+      joint.subVectors(hinge,hip.position).normalize();
+      hip.rotation.set(0,.052*s,.032*s);
+      direction.copy(down).applyQuaternion(hip.quaternion);
+      joint.lerp(direction,1-ramp(0,.32,k)).normalize();
+      hip.quaternion.premultiply(bend.setFromUnitVectors(direction,joint));
+      knee.copy(hip.position).addScaledVector(joint,thigh);
+      leg(knee,ankle);
+
+      // The leading shoulder follows the palm a little. Rotate the
+      // target back into the coat frame before solving the elbow.
+      const target=s<0?left:right,w=target?reach:0;
+      socket.set(s*94,531,(target?forward:0)*23);
+      upper.set(s*.43,-1,-.085).normalize();
+      lower.set(s*.16,-cos(.31),sin(.31)).normalize();
+      // Lead with the elbow to clear the lifting knee, then brace the
+      // free palm on the thigh without dragging it through the shorts.
+      if(k){
+        const arc=sin(PI*k),brace=ramp(0,.3,k);
+        tip.set(s*(161-3*k+46*arc),307-40*k+19*arc,blend(24,front?184:166,k)+59*arc)
+          .sub(body.position).applyQuaternion(inverse).sub(coat.position);
+        bendJoint(socket,tip,120,126,s,-.46,-.54);
+        lower.lerp(tip.sub(hinge).normalize(),brace).normalize();
+        upper.lerp(hinge.sub(socket).normalize(),brace).normalize();
+      }
+      if(w){
+        tip.fromArray(target).divideScalar(unit).sub(body.position)
+          .applyQuaternion(inverse).sub(coat.position).sub(socket);
+        const d=tip.length();
+        // Ease the last few millimetres, never extend the forearm.
+        tip.setLength(d>237?237+8.9*Math.tanh((d-237)/8.9):max(26,d)).add(socket);
+        bendJoint(socket,tip,120,126,s,-.86,-.72);
+        lower.lerp(tip.sub(hinge).normalize(),w).normalize();
+        upper.lerp(hinge.sub(socket).normalize(),w).normalize();
+      }
+      elbow.copy(socket).addScaledVector(upper,120);
+      wrist.copy(elbow).addScaledVector(lower,98);
+      hand.position.copy(wrist).addScaledVector(lower,28);
+      hand.position.z+=5*(1-w)*(1-k);
+      hand.quaternion.setFromUnitVectors(up,direction.copy(lower).negate());
+      sleeve(socket,elbow,wrist);
+      palms[s<0?'left':'right']=tip.copy(hand.position).add(coat.position)
+        .applyQuaternion(body.quaternion).add(body.position).multiplyScalar(unit).toArray();
+    }
+    return palms;
+  }
   fitShorts(0);
-  return {root,animate,heart,holdHeart};
+  return {root,animate,heart,holdHeart,withPet};
 }
