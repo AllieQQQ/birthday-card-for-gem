@@ -108,6 +108,10 @@
   box-shadow:0 2px 0 #b96545,0 3px 8px #6c231634;pointer-events:none;
 }
 #storybook .bed-wait svg{width:44px}
+#storybook .duet-card .bed-wait{
+  width:max-content;padding:0 12px;bottom:50%;translate:0 50%;
+}
+#storybook .duet-card .bed-wait svg{width:auto;height:38px}
 @media(prefers-reduced-motion:no-preference){
   #storybook .bed-wait svg>circle{animation:bedWait 1.15s ease-in-out infinite alternate}
   #storybook .bed-wait svg>circle:nth-last-child(2){animation-delay:.18s}
@@ -115,6 +119,8 @@
   @keyframes bedWait{0%,30%{opacity:.35}80%,100%{opacity:1;transform:translateY(-3px)}}
 }
 @media(max-width:590px),(max-width:740px) and (min-height:481px){
+  /* With the sun above the exit, keep the faces beside the exit, clear of the lift. */
+  #storybook .duet-card .bed-wait{bottom:calc(-16px - var(--petal) / 2)}
   #storybook .duet-card[data-size="4"] .duet-list{width:calc(2 * var(--cell))}
   #storybook .duet-card:is([data-size="1"],[data-size="2"]) .duet-list{width:max-content}
   #storybook .duet-card[data-size="4"] .duet-option[data-duet=together]:before{display:none}
@@ -122,4 +128,8 @@
 }
 @media(max-width:590px) and (min-height:620px){
   #storybook .duet-card:is([data-size="1"],[data-size="2"]){bottom:50%;translate:0 50%;right:calc(100% + 10px)}
+  #storybook .duet-card .bed-wait{bottom:50%}
+}
+@media(max-width:460px) and (min-height:620px){
+  #storybook .duet-card .bed-wait{right:0;bottom:calc(100% + 12px);translate:none}
 }

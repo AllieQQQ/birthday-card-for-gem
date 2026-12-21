@@ -37,6 +37,7 @@
         draw:petPuppet(c,lift.seat(12,1))};
     });
     d.kittens={age:0,wide:0,light:0,cats,back:0};
+    moments.waitForCats(cats);
     if(cats.some(o=>o.actor.u||o.actor.y>2.8))rememberPetFrame();
   }
   function resetLap(d){
@@ -89,6 +90,10 @@
         p.a=-PI/2*(1-e(3.22,4.05)+e(4.98,5.87)+e(goal-.79,goal-.12));
         q.lift=.11+.43*e(goal-.63,goal);
         const k=clamp((u-goal)/.56),push=sin(PI*k);
+        // The dolls can swap seats, so clear each portrait on its own landing.
+        if(k===1&&!cat.arrived&&!back){
+          cat.arrived=true;moments.waitForCats(scene.cats);
+        }
         const up=e(goal-.04,goal+.59),turn=e(goal+.28,goal+1.48);
         const nest=e(goal+1.06,goal+1.95),watch=e(goal+1.52,goal+2.51);
         const edge=leo?.064:.048,final=side*(leo?1.14:1.34);

@@ -130,7 +130,7 @@
   // Use the same ray for the hover cursor, a tap, and a click. Only an
   // actual visible hit counts, so there are no hidden wall-sized buttons.
   function furnishing(raycaster,onlyHover=false){
-    const hits=raycaster.intersectObjects([portalGroup,house.scene,hero,heart],true);
+    const hits=raycaster.intersectObjects([portalGroup,house.scene,hero],true);
     // Tapping the visible recess where a door was originally closed
     // also works from the side, even when its swung-out panel is edge on.
     let mouth=null,first=Infinity;
@@ -145,11 +145,9 @@
     let boyHit=false;
     for(const hit of hits){
       let obj=hit.object,owner=null;
-      if(obj.userData.pet||obj.parent===heart){
-        if(petAvailable()&&!boyHit){
-          const id=obj.userData.pet;
-          return {pet:id||'heart',action:id?()=>openPet(id):()=>{openPet();pickPet('heart')}};
-        }
+      if(obj.userData.pet){
+        const id=obj.userData.pet;
+        if(petAvailable()&&!boyHit)return {pet:id,action:()=>openPet(id)};
         continue;
       }
       if(obj.userData.partner){

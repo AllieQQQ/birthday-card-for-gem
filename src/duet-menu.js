@@ -90,15 +90,29 @@ function makeDuetMenu(stage,onChoose,onClose){
     +d(red,'M12 13Q9 9 13 7Q15 6 18 9L36 29Q39 33 35 35Q33 36 30 33Z',wine,1.5)
     +d(red,'M13 29Q10 32 13 35Q15 36 18 33L36 13Q39 10 36 7Q34 5 31 8Z',wine,1.5)
     +line('M14 10L18 14M28 14L33 9','#ffb998',1.9);
-  const svg=art=>'<svg aria-hidden="true" viewBox="0 0 48 42" stroke-linejoin="round" stroke-linecap="round">'+art+'</svg>';
+  const svg=(art,width=48)=>'<svg aria-hidden="true" viewBox="0 0 '+width+' 42" stroke-linejoin="round" stroke-linecap="round">'+art+'</svg>';
   toggle.innerHTML=svg('<g class="duet-heart">'+magic+'</g><g class="duet-finish">'+finish+'</g>');
   const entries=[['hold','牵手',hold],['hug','拥抱',hug],['pat','摸摸头',pat],
                  ['wave','挥挥手',wave],['magic','星与心',magic],['lean','靠一靠',lean]];
   const bedOptions=[['sitBed','坐床边',sitHere],['nap','打个盹',nap],
     ['together','一起坐',together],['stars','看星星',skyWatch],
     ['daylight','收起星星',sunrise],['awaken','坐起来',sitHere]];
-  const waiting=make('div',layer,'bed-wait');
-  waiting.setAttribute('role','status');waiting.hidden=true;
+  const waiting=make('div',layer,'bed-wait'),lapWait=make('div',options,'bed-wait');
+  for(const badge of [waiting,lapWait]){
+    badge.setAttribute('role','status');badge.hidden=true;
+  }
+  const dots=offset=>[32,38,44].map(x=>dot(x+offset,23,2,wine)).join('');
+  function waitForCats(cats){
+    const pending=cats.filter(cat=>!cat.arrived);
+    lapWait.hidden=!pending.length;
+    if(!pending.length)return;
+    const spacing=34,extra=3+spacing*(pending.length-1);
+    const portraits=pending.map(({actor},i)=>
+      '<g data-cat="'+actor.id+'">'+at('translate('+(15+spacing*i)+' 21) scale(.78)',petArt.portrait)+'</g>'
+    ).join('');
+    lapWait.setAttribute('aria-label','等待 '+pending.map(c=>c.actor.leo?'Leo':'Whiskey').join(' 和 '));
+    lapWait.innerHTML=svg(portraits+dots(extra),48+extra);
+  }
   const choices=[...entries,...bedOptions].map(([id,name,art])=>{
     const b=make('button',list,'duet-option');
     b.dataset.duet=id;b.type='button';b.setAttribute('aria-label',name);
@@ -149,10 +163,10 @@ function makeDuetMenu(stage,onChoose,onClose){
     options.dataset.size=names.length;
   }
   return {
-    invite,
+    invite,waitForCats,
     bed(state){
       invite(true);
-      waiting.hidden=true;
+      waiting.hidden=lapWait.hidden=true;
       if(state==='walk'||state==='invite'||state==='kitten'){
         mode('end','取消');
         if(state!=='walk'){
@@ -160,7 +174,7 @@ function makeDuetMenu(stage,onChoose,onClose){
           const portrait=state==='invite'?at('translate(15 23) scale(1.01)',girl):
             d(honey,'M4 16L5 6L12 12H19L25 6L26 18Q28 31 15 32Q2 31 4 16Z')+
             dot(10,20,1.6)+dot(20,20,1.6)+dot(15,23,1.3,wine);
-          waiting.innerHTML=svg(portrait+dot(32,23,2,wine)+dot(38,23,2,wine)+dot(44,23,2,wine));
+          waiting.innerHTML=svg(portrait+dots(0));
           waiting.hidden=false;
         }
         return;
@@ -178,7 +192,7 @@ function makeDuetMenu(stage,onChoose,onClose){
       invite(true);
       mode('close','关闭互动菜单');
     },
-    close(){waiting.hidden=true;toggle.removeAttribute('title');mode('menu','和她互动')},
+    close(){waiting.hidden=lapWait.hidden=true;toggle.removeAttribute('title');mode('menu','和她互动')},
     during(kind){
       const name=entries.find(([id])=>id===kind)[1];
       mode('end',kind==='hold'?'松手':'结束'+name);

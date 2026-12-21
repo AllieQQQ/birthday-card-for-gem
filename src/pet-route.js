@@ -1,6 +1,6 @@
   // The visitor is the anchor. Route the chosen cat to an open patch on
   // the same floor, keeping the furniture, other occupants and stairs live.
-  const petGap=kind=>kind==='heart'?.913:kind==='hold'?.662:.666;
+  const petGap=.666;
   function catPlace(b,a,x,z){
     return {x:b.x+cos(a)*x+sin(a)*z,z:b.z-sin(a)*x+cos(a)*z};
   }
@@ -41,7 +41,6 @@
       // Prefer the side of the reaching hand, unless it would spin the
       // camera around or put another resident in front of the gesture.
       if(offset<0)score+=.32;
-      if(petVisit.kind==='hold')score+=.8*max(0,1-abs(offset+.93));
       for(const other of residents.actors){
         if(other===petVisit.actor||other.u!==up||other.onStair)continue;
         const dx=other.x-center.x,dz=other.z-center.z;
@@ -53,7 +52,7 @@
     return {angle,score:best,high};
   }
   function petPlan(d,b){
-    const c=d.actor,gap=petGap(d.kind),avoid=petObstacles(c,b);
+    const c=d.actor,gap=petGap,avoid=petObstacles(c,b);
     const start=yawOf(b,c),choices=[];
     for(let i=0;i<24;i++){
       const a=start+i*PI/12,p=catPlace(b,a,0,gap);
@@ -64,7 +63,6 @@
         return !nav.blocked(point.x,point.z,up,pad);
       };
       if(!free(0,gap*.5,.156)||!free(.065,gap,.146))continue;
-      if(d.kind==='hold'&&(!free(.203,.375,.13)||!free(-.21,.375,.13)))continue;
       const open=free(0,gap+.126,.132);
       const cost=range(c,p)+.14*abs(arc(start,a))+(open?0:.48);
       choices.push({p,a,cost});
@@ -134,10 +132,9 @@
     const node=d.path?.[0];
     const gap=node?range(c,node):0;
     const angle=node?yawOf(c,node):yawOf(c,b);
-    // When making room for the heart after a stroke, take a small step
-    // backwards without turning away from the hand and spinning back.
+    // Back up for a small adjustment without turning away from the hand.
     const back=d.path?.length===1&&gap<.34&&abs(arc(angle,c.a))>PI/2&&abs(arc(c.a,yawOf(c,b)))<.85;
-    const facing=node&&!back?angle:yawOf(c,b)+(d.kind==='hold'?.17:d.kind==='heart'?.21:.25);
+    const facing=node&&!back?angle:yawOf(c,b)+.25;
     const da=abs(arc(c.a,facing));
     c.a=approachAngle(c.a,facing,dt*min(3.6,.46+da*6));
     let walk=0;
