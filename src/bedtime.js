@@ -255,5 +255,5 @@
       heart.quaternion.slerp(b.coat.getWorldQuaternion(new T.Quaternion()),snuggle);
     }
     house.twilight.value=k+.43*smooth(.36,1,p);
-    showConstellation(k*smooth(0,.36,d.clock),d.clock);
+    showConstellation(k*smooth(0,.36,d.clock),d.clock,sign);
   }
