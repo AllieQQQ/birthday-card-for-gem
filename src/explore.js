@@ -253,7 +253,7 @@
     cam.position.copy(nav.world(p.x+ux*boom,p.z+uz*boom,py+base));
     cam.rotation.set(-rise-.09*lift,yaw,0,'YXZ');
     // The two silhouettes and both tokens fit, including narrow phones.
-    const two=lens?max(55+24*narrow(),min(99,360/PI*Math.atan(lens.width/(2*cam.aspect*max(.48,boom)))),min(88,360/PI*Math.atan((lens.height||1.888)*.5/max(.48,boom)))):roomFov();
+    const two=lens?max(55+24*narrow(),min(lens.maxFov??99,360/PI*Math.atan(lens.width/(2*cam.aspect*max(.48,boom)))),min(88,360/PI*Math.atan((lens.height||1.888)*.5/max(.48,boom)))):roomFov();
     fov(mix(roomFov(),two,lens?.weight||0)+lift*6);closeView=lift;
     hero.visible=boom>.46;
     // In a tight turn, keep his hat and the companion clear of the lens.

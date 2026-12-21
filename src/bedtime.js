@@ -8,7 +8,7 @@
     clearHover();halt();trip=[];pending=onArrival=null;speed=0;
     wave=lookBack=-10;showAction(null);
     bedtime={menu:true,boy:bedsidePlace(-.99),friend:bedsidePlace(-.37),
-      nap:0,light:0,clock:0,shared:0,waiting:0};
+      nap:0,light:0,wide:0,clock:0,shared:0,waiting:0};
     if(kind)chooseBed(kind);else bedButtons(bedtime,'menu');
   }
   function bedButtons(d,name){
@@ -26,6 +26,7 @@
     if(kind==='awaken')kind='sitBed';
     const first=d.menu;
     d.menu=false;d.kind=kind;d.waiting=0;
+    if(first&&kind==='stars')d.wide=1;
     d.invite=kind==='together'||kind==='stars';
     const g=lady(),b=nav.local(H);
     if(first&&d.invite&&g.u===1&&!g.onStair){
@@ -42,6 +43,7 @@
     d.lens={age:0,yaw:wantYaw,pitch:wantPitch,zoom};
   }
   function releaseBed(d,reset=false){
+    restoreBedLamp(d);
     resetLap(d);
     if(d.girl){
       const g=d.girl;
@@ -106,6 +108,27 @@
     who.y=3.29+(human?homeSize.seatY*u+.60*u*(1-u):0);
     return 0;
   }
+  function restoreBedLamp(d){
+    if(d.lamp){d.lamp.goal=1;d.lamp=null}
+  }
+  function starSequence(d,dt,full){
+    const watching=d.kind==='stars'&&!d.leaving;
+    if(watching&&full&&!d.kittens)startLap(d);
+    // Each cat finishes turning and tucking its paws before lights out.
+    const ready=watching&&full&&!d.kittens.back&&d.kittens.cats.every(cat=>cat.settled);
+    if(ready&&!d.light){
+      const lamp=house.fixtures.get('wallLamp');
+      if(lamp.goal){d.lamp=lamp;lamp.goal=0}
+    }else if(!ready)restoreBedLamp(d);
+    d.light=clamp(d.light+dt*(ready?.92:-1.75));
+    d.glow=smooth(0,1,d.light);
+    // Hold the wide shot through the fade. Start tracing from the first
+    // star only once the camera has finished moving in.
+    const closeUp=ready&&d.light===1;
+    d.wide=clamp(d.wide+dt*(closeUp?-1/1.65:watching?1/1.24:-1/1.28));
+    if(!d.light)d.clock=0;
+    else if(d.clock||closeUp&&!d.wide)d.clock+=dt;
+  }
   function bedFrame(dt){
     const d=bedtime;
     if(!d)return false;
@@ -146,11 +169,7 @@
     }
     const lying=full&&d.kind==='nap'&&!d.leaving;
     d.nap=clamp(d.nap+dt*(lying?1:-1)*(reduced.matches?1.55:1)/1.98);
-    const night=full&&!d.leaving&&d.kind==='stars';
-    if(night&&!d.kittens)startLap(d);
-    d.light=clamp(d.light+dt*(night?.92:-1.75));
-    d.clock=d.light?d.clock+dt:0;
-    d.glow=smooth(0,1,d.light);
+    starSequence(d,dt,full);
     if(d.nap>0){
       const turn=smooth(.18,.68,d.nap);
       b.a=PI*.5*turn;
@@ -182,20 +201,23 @@
     if(!active&&!bedFocus)return;
     const f=bedFocus??={weight:0};
     if(active){
-      const nap=smooth(0,.96,d.nap),k=d.glow;
+      const nap=smooth(0,.96,d.nap),wide=smooth(0,1,d.wide),k=mix(d.glow,1,wide);
       const seated=d.boy.sit;
       const join=d.invite?1:d.friend.sit;
-      const cx=mix(d.boy.target.x,-.68+.23*narrow()*(d.boy.target.x+.68),join);
+      const cx=mix(d.boy.target.x,-.68+.23*narrow()*(d.boy.target.x+.68)*(1-wide),join);
       f.x=mix(p.x,mix(cx,-1.085,nap),seated);
       f.z=mix(p.z,mix(-.157,-.605,nap),seated);
       f.focus=mix(mix(1.02,1.28,k),.89,nap);
       f.width=mix(1.46+.28*join,1.98,nap);
-      f.radius=1.80+.18*join+.48*narrow()+.26*k;
+      // Keep the orbit clear of the wardrobe as the view pans across
+      // the bed, so collision checks never cut the zoom short.
+      f.radius=mix(1.80+.18*join+.48*narrow(),1.62,k);
       f.height=mix(1.98,1.82,nap)+.57*k;
-      if(d.kittens){
-        const wide=d.kittens.wide;
-        f.x+=.454*wide;f.focus-=.435*wide;
-        f.width+=1.91*wide;f.radius+=.41*wide;f.height+=.61*wide;
+      // On phones keep the leftmost sitter and the approaching cat in view.
+      f.maxFov=99+12*narrow()*wide;
+      if(wide){
+        f.x+=(.454-.065*narrow())*wide*seated;f.focus-=.435*wide;
+        f.width+=1.91*wide;f.height+=.61*wide;
       }
     }
     f.weight=mix(f.weight,active?1:0,1-Math.exp(-dt*5));
@@ -233,5 +255,5 @@
       heart.quaternion.slerp(b.coat.getWorldQuaternion(new T.Quaternion()),snuggle);
     }
     house.twilight.value=k+.43*smooth(.36,1,p);
-    showConstellation(k,d.clock);
+    showConstellation(k*smooth(0,.36,d.clock),d.clock);
   }

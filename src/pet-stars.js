@@ -36,7 +36,7 @@
       return {actor:c,tx,side,lap,delay,visible:c.rig.visible,
         draw:petPuppet(c,lift.seat(12,1))};
     });
-    d.kittens={age:0,wide:0,light:0,cats,back:0};
+    d.kittens={age:0,light:0,cats,back:0};
     moments.waitForCats(cats);
     if(cats.some(o=>o.actor.u||o.actor.y>2.8))rememberPetFrame();
   }
@@ -58,7 +58,6 @@
     else scene.age+=dt;
     const {age,back}=scene,top=lift.rail.last,floor=3.29;
     const depart=smooth(0,1.28,back);
-    scene.wide=smooth(0,1.24,age)*(1-smooth(11.12,13.52,age))*(1-depart);
     scene.light=smooth(.41,1.66,age)*(1-smooth(.58,1.51,back));
     // The little star moves out of her hands as she makes room.
     if(scene.light){
@@ -90,10 +89,6 @@
         p.a=-PI/2*(1-e(3.22,4.05)+e(4.98,5.87)+e(goal-.79,goal-.12));
         q.lift=.11+.43*e(goal-.63,goal);
         const k=clamp((u-goal)/.56),push=sin(PI*k);
-        // The dolls can swap seats, so clear each portrait on its own landing.
-        if(k===1&&!cat.arrived&&!back){
-          cat.arrived=true;moments.waitForCats(scene.cats);
-        }
         const up=e(goal-.04,goal+.59),turn=e(goal+.28,goal+1.48);
         const nest=e(goal+1.06,goal+1.95),watch=e(goal+1.52,goal+2.51);
         const edge=leo?.064:.048,final=side*(leo?1.14:1.34);
@@ -113,6 +108,9 @@
         q.look=-side*(leo?.78:1.04)*turn+.11*watch*sin(t*1.14+delay);
         q.lift+=-.49*up+watch*((leo?.69:1.04)+.062*sin(1.33*t+delay));
         q.sit=leo?.83*settle:0;q.tight=settle;q.loaf=q.lie=leo?.17*settle:settle;
+        if(settle===1&&!cat.settled&&!back){
+          cat.settled=true;moments.waitForCats(scene.cats);
+        }
         q.tail=.85-.52*push-.74*turn;
         q.blink=smooth(.986,1,sin(1.53*t+delay));
         if(back&&k===1){

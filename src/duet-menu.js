@@ -103,7 +103,7 @@ function makeDuetMenu(stage,onChoose,onClose){
   }
   const dots=offset=>[32,38,44].map(x=>dot(x+offset,23,2,wine)).join('');
   function waitForCats(cats){
-    const pending=cats.filter(cat=>!cat.arrived);
+    const pending=cats.filter(cat=>!cat.settled);
     lapWait.hidden=!pending.length;
     if(!pending.length)return;
     const spacing=34,extra=3+spacing*(pending.length-1);
