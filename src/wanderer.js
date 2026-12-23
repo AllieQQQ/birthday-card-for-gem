@@ -1,3 +1,4 @@
+const firstKnockPhase=.373;
 function makeWoodenBoy(T){
   const {PI,cos,sin,max,min,pow}=Math,turn=2*PI;
   const V=(...v)=>new T.Vector3(...v),up=V(0,1,0),axis=V();
@@ -302,7 +303,7 @@ function makeWoodenBoy(T){
     if(mode==='jump')return poseInFlight(arguments[6]);
     const p=max(0,min(1,phase)),isLanding=mode==='land';
     knocking=mode==='knock'?ramp(0,.26,p)*(1-ramp(.79,1,p)):0;
-    rap=knocking*Math.pow(Math.max(0,1-Math.min(Math.abs(p-.373),Math.abs(p-.71))**2/.018),2);
+    rap=knocking*Math.pow(Math.max(0,1-Math.min(Math.abs(p-firstKnockPhase),Math.abs(p-.71))**2/.018),2);
     const fall=mode==='fall'?1-ramp(.82,.994,p):0;
     const onSteps=mode==='climb';
     const climb=onSteps?ramp(0,.21,p)*(1-ramp(.77,1,p)):0;

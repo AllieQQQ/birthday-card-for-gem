@@ -467,6 +467,8 @@ function makeKeepsake(sheet,frontEdge,redraw){
   function paint(){
     still.hidden=true;
     if(!active||!loaded||inside){layer.at(pose,0);return}
+    // His hat is visible under the lid. Wait for his face to clear the rim.
+    if(flight>=.2)exploration.stamp('boy');
     layer.at(pose);
     pen.clearRect(layer.x,layer.y,348,656);
     const lift=ease(0,.45,flight),place=ease(.45,1,flight);
@@ -1556,6 +1558,8 @@ function tick(now){
  for(const balloon of balloons)balloon.advance(dt/1000);
  if(progress!==before)render(progress);
  else if(progress===1)for(const balloon of balloons)balloon.place(I,1);
+ if(before<1&&progress===1)exploration.prompt();
+ if(before===1&&progress<1)exploration.dismiss();
  // Fire as the flap clears the two printed clusters by the cake. Treat a
  // direction change as a reversal, not a second explosion on the same opening.
  if(progress<.3)armed=true;

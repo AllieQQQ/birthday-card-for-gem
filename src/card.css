@@ -27,7 +27,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:no
 .wick[aria-disabled="true"]{cursor:default}
 .wick:focus-visible{outline:2px dashed #d05a46;outline-offset:-1px;border-radius:10px}
 #initial{display:none}
-#sound{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + clamp(8px,2vmin,22px));right:calc(env(safe-area-inset-right,0px) + clamp(8px,2vmin,22px));width:48px;height:48px;padding:5px;appearance:none;border:0;background:none;border-radius:50%;color:#ac4665;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#card-tools{
+  position:fixed;z-index:3;display:flex;align-items:center;gap:8px;pointer-events:none;
+  top:calc(env(safe-area-inset-top,0px) + clamp(8px,2vmin,22px));
+  right:calc(env(safe-area-inset-right,0px) + clamp(8px,2vmin,22px));
+}
+#sound{position:relative;pointer-events:auto;width:48px;height:48px;padding:5px;appearance:none;border:0;background:none;border-radius:50%;color:#ac4665;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #sound svg{display:block;width:100%;height:100%;background:#fff8f1;border:1.5px solid #eab6b6;border-radius:50%;box-shadow:0 2px 0 #da9eaa80;transition:transform .16s ease}
 #sound[aria-pressed=true] .silent,#sound[aria-pressed=false] .waves{display:none}
 #sound[aria-pressed=false]{color:#9b6b75}
@@ -63,7 +68,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:no
   #storybook.has-picture{animation:paperDissolve .98s cubic-bezier(.38,0,.52,1) backwards}
 }
 @keyframes paperDissolve{from{opacity:0}to{opacity:1}}
-.story-playing #sound{z-index:6}
+.story-playing #card-tools{z-index:6}
 #storybook button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;color:#96435a;border:1px solid #e9b4b4;box-shadow:0 2px 0 #da9eaa80,0 5px 15px #71294712;background:#fff8f1;border-radius:36px}
 #storybook button:active{transform:scale(.94)}
 #storybook button:focus-visible{outline:2px dashed #ab3d64;outline-offset:3px}
@@ -138,18 +143,18 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:no
 #storybook[data-aiming] button.story-jump{transform:scale(.94);color:#a15533}
 #storybook[data-part=play] button.story-jump{display:grid}
 
-#jump-hint{
+.paper-hint{
   position:absolute;right:calc(100% + 12px);top:50%;translate:0 -50%;pointer-events:none;
   width:max-content;padding:11px 17px;border-radius:20px;
   background:#fff4e3;color:#92364c;text-wrap:balance;
   font:600 14px/1.35 ui-rounded,"Avenir Next",system-ui,sans-serif;
   opacity:0;visibility:hidden;transition:opacity .24s,visibility 0s .24s;
 }
-#jump-hint.is-visible{opacity:1;visibility:visible;transition-delay:0s}
-#jump-hint::before{
+.paper-hint.is-visible{opacity:1;visibility:visible;transition-delay:0s}
+.paper-hint::before{
   content:"";position:absolute;inset:4px;border:1px dashed #df917e;border-radius:inherit;
 }
-#jump-hint::after{
+.paper-hint::after{
   content:"";position:absolute;left:100%;top:50%;translate:-50% -50%;rotate:45deg;
   width:12px;height:12px;border-radius:2px;background:inherit;z-index:-1;
 }
@@ -162,6 +167,33 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:no
 @media(max-width:660px) and (orientation:landscape){
   #jump-hint{max-width:max(110px,50vw - 125px - env(safe-area-inset-right,0px))}
 }
+
+#discoveries{
+  position:relative;visibility:hidden;opacity:0;user-select:none;-webkit-user-select:none;
+  filter:drop-shadow(0 .5px .25px #aa4f4e52) drop-shadow(0 1.5px 1.45px #72214238);
+}
+#card[data-state=open] + #card-tools #discoveries{visibility:visible;opacity:1}
+/* Tapping a stamp shouldn't fold the card. During play, let drags reach the camera. */
+body:not(.story-playing) :is(#discoveries,#explore-hint){pointer-events:auto}
+#stamps{display:block;width:clamp(98px,34vw,134px);overflow:visible}
+#stamps :not(.earned)>.ink{display:none}
+/* On short, wide screens the ribbon of stars sits right under a left-hand hint. */
+@media(max-height:540px) and (min-aspect-ratio:3/2){
+  #stamps{max-width:110px}
+  #explore-hint{top:calc(100% + 10px);right:50%;translate:50% 0;padding:9px 13px;font-size:13px}
+  #explore-hint::after{left:50%;top:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  #discoveries{transition:opacity .28s ease}
+  #stamps .earned>.ink{animation:stampCake .46s ease-out}
+  @keyframes stampCake{
+    0%{opacity:0;transform:scale(1.8)}
+    42%{opacity:1;transform:scale(.87)}
+    68%{transform:scale(1.1)}
+    100%{transform:scale(1)}
+  }
+}
+@media(prefers-reduced-motion:reduce){#explore-hint{transition:none}}
 
 /* @include tier.css *//* @include duet-menu.css *//* @include pet-menu.css */
 /* @include credit.css */

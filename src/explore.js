@@ -174,6 +174,7 @@
     if(out)hero.rotation.y+=finish*PI;
     speed=clamp(hypot(H.x-oldX,H.z-oldZ)/max(.0001,dt*2.18));
     boy.animate(t,dt,speed,!out&&knock>0&&knock<1?'knock':speed>.015?'walk':'idle',knock);
+    if(!out&&knock>=firstKnockPhase&&knock<1)exploration.stamp('knock');
     portal.set(open*(1-closed),smooth(unlatch,unlatch+.26,u)*(1-smooth(unlatch+.42,unlatch+.95,u)));
     if(!out){
       const pan=smooth(1.63,launch+.83,u);

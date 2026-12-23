@@ -86,6 +86,7 @@ function insideCard(T,stage,exit,reduced){
     }
     if(next==='play'){
       H.set(0,.025,entrance());hero.rotation.set(0,PI,0,'XYZ');
+      exploration.stamp('world');
       jumpHint.classList.add('is-visible');
     }
   }
